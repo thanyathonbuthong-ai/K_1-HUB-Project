@@ -1,0 +1,341 @@
+local Players = game:GetService("Players")
+local RS = game:GetService("ReplicatedStorage")
+local RunService = game:GetService("RunService")
+local VirtualUser = game:GetService("VirtualUser")
+local plr = Players.LocalPlayer
+
+local lib = loadstring(game:HttpGet("https://raw.githubusercontent.com/thanyathonbuthong-ai/UI/refs/heads/main/UI%20KIM%20(1.0)"))()
+
+local remotes = {
+    Lucky = "SpawnLuckyBlock",
+    Super = "SpawnSuperBlock",
+    Diamond = "SpawnDiamondBlock",
+    Rainbow = "SpawnRainbowBlock",
+    Galaxy = "SpawnGalaxyBlock",
+}
+local levels = { "Lucky", "Super", "Diamond", "Rainbow", "Galaxy" }
+
+local autoOpen = false
+local selected = "Lucky"
+local delay = 1
+local runId = 0
+
+local antiAfk = true
+local walkOn = false
+local walkSpeed = 50
+local jumpOn = false
+local jumpPower = 100
+local flyOn = false
+local flySpeed = 50
+
+local oldWalk, oldJump, oldUseJump
+local flyVel, flyGyro
+local conns = {}
+
+local function getParts()
+    local char = plr.Character
+    if not char then return end
+    return char:FindFirstChildOfClass("Humanoid"), char:FindFirstChild("HumanoidRootPart")
+end
+
+local function fire(level)
+    local remote = RS:FindFirstChild(remotes[level])
+    if remote then
+        pcall(function()
+            remote:FireServer()
+        end)
+    end
+end
+
+local function openBlocks()
+    if selected == "All" then
+        for _, level in levels do
+            fire(level)
+        end
+    else
+        fire(selected)
+    end
+end
+
+local function startAutoOpen()
+    runId += 1
+    local myId = runId
+    task.spawn(function()
+        while autoOpen and myId == runId and not lib.IsUnloaded do
+            openBlocks()
+            task.wait(delay)
+        end
+    end)
+end
+
+table.insert(conns, plr.Idled:Connect(function()
+    if not antiAfk then return end
+    pcall(function()
+        VirtualUser:CaptureController()
+        VirtualUser:ClickButton2(Vector2.new())
+    end)
+end))
+
+local function setWalk(on)
+    walkOn = on
+    local hum = getParts()
+    if on then
+        if hum then oldWalk = hum.WalkSpeed end
+    elseif hum and oldWalk then
+        hum.WalkSpeed = oldWalk
+    end
+end
+
+local function setJump(on)
+    jumpOn = on
+    local hum = getParts()
+    if on then
+        if hum then
+            oldJump = hum.JumpPower
+            oldUseJump = hum.UseJumpPower
+        end
+    elseif hum and oldJump then
+        hum.UseJumpPower = oldUseJump
+        hum.JumpPower = oldJump
+    end
+end
+
+table.insert(conns, RunService.Heartbeat:Connect(function()
+    if not (walkOn or jumpOn) then return end
+    local hum = getParts()
+    if not hum then return end
+    if walkOn then
+        hum.WalkSpeed = walkSpeed
+    end
+    if jumpOn then
+        hum.UseJumpPower = true
+        hum.JumpPower = jumpPower
+    end
+end))
+
+local controls
+pcall(function()
+    local scripts = plr:WaitForChild("PlayerScripts", 5)
+    local module = scripts and scripts:WaitForChild("PlayerModule", 5)
+    if module then
+        controls = require(module):GetControls()
+    end
+end)
+
+local function clearFly()
+    if flyVel then flyVel:Destroy() flyVel = nil end
+    if flyGyro then flyGyro:Destroy() flyGyro = nil end
+end
+
+local function makeFly(root)
+    clearFly()
+    flyVel = Instance.new("BodyVelocity")
+    flyVel.MaxForce = Vector3.new(9e9, 9e9, 9e9)
+    flyVel.Velocity = Vector3.zero
+    flyVel.Parent = root
+    flyGyro = Instance.new("BodyGyro")
+    flyGyro.MaxTorque = Vector3.new(9e9, 9e9, 9e9)
+    flyGyro.P = 9e4
+    flyGyro.CFrame = root.CFrame
+    flyGyro.Parent = root
+end
+
+local function setFly(on)
+    flyOn = on
+    if not on then
+        clearFly()
+        local hum, root = getParts()
+        if hum then hum.PlatformStand = false end
+        if root then root.AssemblyLinearVelocity = Vector3.zero end
+    end
+end
+
+table.insert(conns, RunService.RenderStepped:Connect(function()
+    if not flyOn then return end
+    local hum, root = getParts()
+    local cam = workspace.CurrentCamera
+    if not hum or not root or not cam or hum.Health <= 0 then return end
+
+    if not flyVel or flyVel.Parent ~= root then
+        makeFly(root)
+    end
+    hum.PlatformStand = true
+
+    local dir = hum.MoveDirection
+    if controls then
+        local ok, move = pcall(function()
+            return controls:GetMoveVector()
+        end)
+        if ok and typeof(move) == "Vector3" then
+            dir = cam.CFrame:VectorToWorldSpace(move)
+        end
+    end
+    flyVel.Velocity = dir * flySpeed
+
+    local look = cam.CFrame.LookVector
+    local flat = Vector3.new(look.X, 0, look.Z)
+    if flat.Magnitude > 0.01 then
+        flyGyro.CFrame = CFrame.lookAt(root.Position, root.Position + flat)
+    end
+end))
+
+local win = lib:CreateWindow({
+    Title = "K_1 HUB",
+    Subtitle = "LUCKY BLOCKS Battlegrounds MAP",
+    Icon = "gift",
+    Folder = "LuckyBlockHub",
+    CloseAction = "Hide",
+})
+
+local autoTab = win:Tab({ Title = "Auto Lucky Block", Icon = "package" })
+local autoSec = autoTab:Section({ Title = "Auto Open", Icon = "gift" })
+
+autoSec:Toggle({
+    Title = "Auto Open Lucky Block",
+    Description = "Keeps firing the open remote for the selected level",
+    Flag = "AutoLuckyBlock",
+    Default = false,
+    Callback = function(v)
+        autoOpen = v
+        if v then
+            startAutoOpen()
+        else
+            runId += 1
+        end
+    end,
+})
+
+autoSec:Dropdown({
+    Title = "Block Level",
+    Flag = "LuckyBlockLevel",
+    Values = {
+        { Title = "Lucky Block", Value = "Lucky" },
+        { Title = "Super Block", Value = "Super" },
+        { Title = "Diamond Block", Value = "Diamond" },
+        { Title = "Rainbow Block", Value = "Rainbow" },
+        { Title = "Galaxy Block", Value = "Galaxy" },
+        { Type = "Divider" },
+        { Title = "All Levels", Value = "All" },
+    },
+    Default = "Lucky",
+    Callback = function(v)
+        selected = v
+    end,
+})
+
+autoSec:Slider({
+    Title = "Open Delay",
+    Flag = "LuckyBlockDelay",
+    Min = 0.2,
+    Max = 10,
+    Step = 0.1,
+    Default = 1,
+    Suffix = " s",
+    Callback = function(v)
+        delay = v
+    end,
+})
+
+autoSec:Button({
+    Title = "Open Once",
+    Callback = function()
+        openBlocks()
+        lib:Notify({
+            Title = "Lucky Block",
+            Content = "Open request sent",
+            Type = "Success",
+            Duration = 2,
+        })
+    end,
+})
+
+local playerTab = win:Tab({ Title = "Player", Icon = "user" })
+
+local afkSec = playerTab:Section({ Title = "Anti-AFK", Icon = "shield" })
+afkSec:Toggle({
+    Title = "Anti-AFK",
+    Description = "Stops the game from kicking you for being idle",
+    Flag = "AntiAFK",
+    Default = true,
+    Callback = function(v)
+        antiAfk = v
+    end,
+})
+
+local moveSec = playerTab:Section({ Title = "Movement", Icon = "gauge" })
+moveSec:Toggle({
+    Title = "WalkSpeed",
+    Flag = "WalkSpeedEnabled",
+    Default = false,
+    Callback = setWalk,
+})
+moveSec:Slider({
+    Title = "WalkSpeed Value",
+    Flag = "WalkSpeedValue",
+    Min = 16,
+    Max = 200,
+    Step = 1,
+    Default = 50,
+    Buttons = true,
+    Callback = function(v)
+        walkSpeed = v
+    end,
+})
+moveSec:Toggle({
+    Title = "JumpPower",
+    Flag = "JumpPowerEnabled",
+    Default = false,
+    Callback = setJump,
+})
+moveSec:Slider({
+    Title = "JumpPower Value",
+    Flag = "JumpPowerValue",
+    Min = 50,
+    Max = 300,
+    Step = 1,
+    Default = 100,
+    Buttons = true,
+    Callback = function(v)
+        jumpPower = v
+    end,
+})
+
+local flySec = playerTab:Section({ Title = "Fly", Icon = "rocket" })
+flySec:Toggle({
+    Title = "Fly",
+    Description = "Move with the normal controls, aim with the camera to go up or down",
+    Flag = "FlyEnabled",
+    Default = false,
+    Callback = setFly,
+})
+flySec:Slider({
+    Title = "Fly Speed",
+    Flag = "FlySpeed",
+    Min = 5,
+    Max = 300,
+    Step = 5,
+    Default = 50,
+    Buttons = true,
+    Callback = function(v)
+        flySpeed = v
+    end,
+})
+
+lib:OnUnload(function()
+    autoOpen = false
+    runId += 1
+    setWalk(false)
+    setJump(false)
+    setFly(false)
+    for _, c in conns do
+        c:Disconnect()
+    end
+    table.clear(conns)
+end)
+
+lib:Notify({
+    Title = "Lucky Block Hub",
+    Content = "Loaded. Pick a level and turn on the toggle.",
+    Type = "Info",
+    Duration = 4,
+})
