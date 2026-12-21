@@ -1,0 +1,4530 @@
+-- [ LeakD ] Тһіѕ Fіlе Ԝаѕ Dеоbfuѕсаtеԁ Ву LеаkD
+-- [ Source ] https://leakd.fr
+
+local CoreGui = game:GetService("CoreGui")
+local Players = game:GetService("Players")
+local LocalPlayer = Players.LocalPlayer
+
+if getgenv().__FruitllySessionKill then
+	pcall(getgenv().__FruitllySessionKill)
+end
+
+for _, v1 in ipairs({CoreGui, LocalPlayer:WaitForChild("PlayerGui")}) do
+	for _, v2 in
+		ipairs(
+			{"FruitllyMM2Utility", "FruitllyFloatingButtons", "FruitllyToasts", "FruitllyFOVCircle"}
+		)
+	do
+		local v3 = v1:FindFirstChild(v2)
+		if v3 then
+			v3:Destroy()
+		end
+	end
+end
+
+pcall(function()
+	local WeaponService = require(game:GetService("ReplicatedStorage").ClientServices.WeaponService)
+	if WeaponService and _G.__FruitllyOrigGMTCF then
+		WeaponService.GetMouseTargetCFrame = _G.__FruitllyOrigGMTCF
+		WeaponService.GetTargetPosition = _G.__FruitllyOrigGTP
+	end
+end)
+_G.__FruitllyWeaponServicePatched = nil
+_G.__FruitllyOrigGMTCF = nil
+_G.__FruitllyOrigGTP = nil
+local tbl = {}
+
+local function __FruitllyTrackConn(arg1)
+	if arg1 then
+		table.insert(tbl, arg1)
+	end
+	return arg1
+end
+
+local flag = true
+
+getgenv().__FruitllySessionKill = function()
+	flag = false
+
+	for _, v1 in ipairs(tbl) do
+		pcall(function()
+			v1:Disconnect()
+		end)
+	end
+
+	tbl = {}
+end
+
+getgenv().__FruitllySessionAlive = function()
+	return flag
+end
+
+local UserInputService = game:GetService("UserInputService")
+local RunService = game:GetService("RunService")
+local TweenService = game:GetService("TweenService")
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local Workspace = game:GetService("Workspace")
+local VirtualUser = game:GetService("VirtualUser")
+local CurrentRoundClient
+local WeaponService
+pcall(function()
+	require(ReplicatedStorage.Modules.ProfileData)
+end)
+pcall(function()
+	require(ReplicatedStorage.Modules.InventoryModule)
+end)
+pcall(function()
+	require(ReplicatedStorage.Database.Sync)
+end)
+pcall(function()
+	CurrentRoundClient = require(ReplicatedStorage.Modules.CurrentRoundClient)
+end)
+pcall(function()
+	WeaponService = require(ReplicatedStorage.ClientServices.WeaponService)
+end)
+
+local tbl1 = {
+	FlingMurderer = false,
+	FlingSheriff = false,
+	FlingSelected = false,
+	SpeedGlitch = false,
+	AntiAFK = false,
+	AutoGrabGun = false,
+	AutoShoot = false,
+	KnifeAura = false,
+	Camlock = false,
+	ESP = false,
+	ESPNames = true,
+	ESPDistance = false,
+	GunESP = true,
+	AutoFarm = false,
+	AntiFling = false,
+	InfiniteJump = false,
+	Noclip = false,
+	AutoWalkSpeed = false,
+	AutoJumpPower = false,
+	SilentAim = false,
+	SilentAimFOV = 250,
+	ShowSilentAimFOV = true,
+	KnifeRadius = 10,
+	WalkSpeed = 16,
+	JumpPower = 50
+}
+
+tbl1.SelectedPlayerUserId = nil
+tbl1.Notifications = true
+tbl1.Animations = true
+tbl1.GuiTransparency = 25
+
+tbl1.Hotkeys = {
+	ToggleGui = Enum.KeyCode.BackSlash,
+	Camlock = Enum.KeyCode.V,
+	Shoot = Enum.KeyCode.Q,
+	KillAll = Enum.KeyCode.N,
+	SpeedGlitch = Enum.KeyCode.Y,
+	SilentAim = Enum.KeyCode.H
+}
+
+tbl1.FloatingEnabled = true
+tbl1.FloatingLocked = false
+tbl1.EnabledFloating = {}
+
+local tbl2 = {
+	Camlock = "CAMLOCK",
+	Shoot = "SHOOT",
+	AutoShoot = "AUTO SHOOT",
+	KillAll = "KILL ALL",
+	SpeedGlitch = "SPEED",
+	Noclip = "NOCLIP",
+	GrabGun = "GRAB GUN",
+	SilentAim = "SILENT AIM"
+}
+
+local tbl3 = {
+	"Camlock",
+	"Shoot",
+	"AutoShoot",
+	"KillAll",
+	"GrabGun",
+	"SpeedGlitch",
+	"Noclip",
+	"SilentAim"
+}
+
+local tbl4 = {"ToggleGui", "Camlock", "Shoot", "KillAll", "SpeedGlitch", "SilentAim"}
+
+local tbl5 = {
+	ToggleGui = "Toggle GUI",
+	Camlock = "Camlock",
+	Shoot = "Shoot (tap)",
+	KillAll = "Kill All (tap)",
+	SpeedGlitch = "Speed Glitch",
+	SilentAim = "Silent Aim"
+}
+
+local tbl6 = {}
+
+local function func(arg1, arg2)
+	tbl6[arg1] = tbl6[arg1] or {}
+	table.insert(tbl6[arg1], arg2)
+end
+
+local function func1(arg1, arg2)
+	if tbl1[arg1] == arg2 then
+		return
+	end
+
+	tbl1[arg1] = arg2
+
+	if tbl6[arg1] then
+		for _, v1 in ipairs(tbl6[arg1]) do
+			if tbl1[arg1] ~= arg2 then
+				break
+			end
+			pcall(v1, arg2)
+		end
+	end
+end
+
+local function func2(player)
+	return player and player.Character
+end
+
+local function func3(arg1)
+	local v1 = func2(arg1)
+	return v1 and v1:FindFirstChild("HumanoidRootPart")
+end
+
+local function func4(arg1)
+	local v1 = func2(arg1)
+	return v1 and v1:FindFirstChildOfClass("Humanoid")
+end
+
+local function func5(arg1)
+	local v1 = func4(arg1)
+	return v1 and v1.Health > 0
+end
+
+local function func6(player, arg2)
+	local v1 = arg2 == "Weapon_Knife" and "Knife" or arg2 == "Weapon_Gun" and "Gun"
+	local tbl = {}
+	tbl[1], tbl[2] = player:FindFirstChild("Backpack"), player.Character
+
+	for _, v2 in ipairs(tbl) do
+		if v2 then
+			for _, child in ipairs(v2:GetChildren()) do
+				if child:IsA("Tool") then
+					local ok, result = pcall(function()
+						return child:HasTag(arg2)
+					end)
+
+					if ok and result then
+						return true
+					end
+
+					if v1 and child.Name == v1 then
+						return true
+					end
+				end
+			end
+		end
+	end
+
+	return false
+end
+
+local function func7()
+	if CurrentRoundClient then
+		local ok, result = pcall(function()
+			if CurrentRoundClient.PlayerData then
+				for _, v1 in pairs(CurrentRoundClient.PlayerData) do
+					if v1.Role then
+						local str = tostring(v1.Role)
+						if
+							str == "Murderer"
+								or str == "Sheriff"
+								or str == "Hero"
+								or str == "Survivor"
+								or str == "Zombie"
+						then
+							return true
+						end
+					end
+				end
+			end
+			return false
+		end)
+		if ok and result then
+			return true
+		end
+	end
+
+	for _, player in ipairs(Players:GetPlayers()) do
+		if func6(player, "Weapon_Knife") or func6(player, "Weapon_Gun") then
+			return true
+		end
+	end
+
+	return false
+end
+
+local function func8(arg1)
+	if not arg1 then
+		return "Unknown"
+	end
+
+	if not func7() then
+		return "Lobby"
+	end
+
+	if func6(arg1, "Weapon_Knife") then
+		return "Murderer"
+	end
+
+	if func6(arg1, "Weapon_Gun") then
+		return "Sheriff"
+	end
+
+	if CurrentRoundClient and CurrentRoundClient.PlayerData then
+		local v1 = CurrentRoundClient.PlayerData[arg1.Name]
+		if v1 and v1.Role then
+			local str = tostring(v1.Role)
+
+			if str == "Murderer" then
+				return "Murderer"
+			end
+
+			if str == "Sheriff" or str == "Hero" then
+				return "Sheriff"
+			end
+
+			if str == "Innocent" then
+				return "Innocent"
+			end
+		end
+	end
+
+	if func5(arg1) then
+		return "Innocent"
+	end
+
+	return "Unknown"
+end
+
+local function func9()
+	for _, player in ipairs(Players:GetPlayers()) do
+		if func5(player) and func8(player) == "Murderer" then
+			return player
+		end
+	end
+	return nil
+end
+
+local function func10()
+	for _, player in ipairs(Players:GetPlayers()) do
+		if func5(player) and func8(player) == "Sheriff" then
+			return player
+		end
+	end
+	return nil
+end
+
+local function func11()
+	return (func8(LocalPlayer))
+end
+
+local tbl7 = {
+	dark = Color3.fromRGB(16, 14, 28),
+	panel = Color3.fromRGB(28, 24, 46),
+	slot = Color3.fromRGB(22, 19, 38),
+	border = Color3.fromRGB(90, 70, 170),
+	text = Color3.fromRGB(255, 255, 255),
+	dim = Color3.fromRGB(170, 160, 210),
+	faint = Color3.fromRGB(100, 90, 130),
+	pink = Color3.fromRGB(240, 90, 200),
+	cyan = Color3.fromRGB(80, 220, 255),
+	yellow = Color3.fromRGB(255, 210, 80),
+	green = Color3.fromRGB(80, 220, 130),
+	red = Color3.fromRGB(240, 80, 100),
+	orange = Color3.fromRGB(255, 160, 60)
+}
+
+local v4 = UserInputService.TouchEnabled and not UserInputService.KeyboardEnabled
+local ViewportSize = Workspace.CurrentCamera.ViewportSize
+local v5 = ViewportSize.X < 900 or ViewportSize.Y < 500
+local num = 1
+
+if v4 and v5 then
+	num = 0.6
+elseif v4 then
+	num = 0.75
+end
+
+local function func12(arg1)
+	local frame = Instance.new("Frame")
+	frame.BorderSizePixel = 0
+	frame.BackgroundColor3 = tbl7.panel
+
+	for k, v1 in pairs(arg1 or {}) do
+		frame[k] = v1
+	end
+
+	return frame
+end
+
+local function func13(arg1, arg2)
+	local uiCorner = Instance.new("UICorner", arg1)
+	uiCorner.CornerRadius = UDim.new(0, arg2 or 8)
+	return uiCorner
+end
+
+local function func14(arg1, arg2, arg3)
+	return
+		TweenService:Create(arg1, TweenInfo.new(arg3 or 0.15, Enum.EasingStyle.Quart), arg2):Play()
+end
+
+local fruitllyMM2Utility = Instance.new("ScreenGui")
+fruitllyMM2Utility.Name = "FruitllyMM2Utility"
+fruitllyMM2Utility.ResetOnSpawn = false
+fruitllyMM2Utility.ZIndexBehavior = Enum.ZIndexBehavior.Sibling
+fruitllyMM2Utility.IgnoreGuiInset = true
+fruitllyMM2Utility.DisplayOrder = 2147483646
+fruitllyMM2Utility.Parent = LocalPlayer.PlayerGui
+local fruitllyFloatingButtons = Instance.new("ScreenGui")
+fruitllyFloatingButtons.Name = "FruitllyFloatingButtons"
+fruitllyFloatingButtons.ResetOnSpawn = false
+fruitllyFloatingButtons.ZIndexBehavior = Enum.ZIndexBehavior.Sibling
+fruitllyFloatingButtons.IgnoreGuiInset = true
+fruitllyFloatingButtons.DisplayOrder = 2147483647
+fruitllyFloatingButtons.Parent = LocalPlayer.PlayerGui
+local fruitllyToasts = Instance.new("ScreenGui")
+fruitllyToasts.Name = "FruitllyToasts"
+fruitllyToasts.ResetOnSpawn = false
+fruitllyToasts.ZIndexBehavior = Enum.ZIndexBehavior.Sibling
+fruitllyToasts.IgnoreGuiInset = true
+fruitllyToasts.DisplayOrder = 2147483645
+fruitllyToasts.Parent = LocalPlayer.PlayerGui
+task.spawn(function()
+	while fruitllyMM2Utility.Parent and flag do
+		if fruitllyMM2Utility.DisplayOrder ~= 2147483646 then
+			fruitllyMM2Utility.DisplayOrder = 2147483646
+		end
+
+		if
+			fruitllyFloatingButtons
+				and fruitllyFloatingButtons.Parent
+				and fruitllyFloatingButtons.DisplayOrder ~= 2147483647
+		then
+			fruitllyFloatingButtons.DisplayOrder = 2147483647
+		end
+
+		if
+			fruitllyToasts and fruitllyToasts.Parent and fruitllyToasts.DisplayOrder ~= 2147483645
+		then
+			fruitllyToasts.DisplayOrder = 2147483645
+		end
+
+		task.wait(3)
+	end
+end)
+local tbl8 = {}
+
+local function func15()
+	local v1 = tbl1.GuiTransparency / 100
+	for _, v2 in ipairs(tbl8) do
+		if v2 and v2.Parent then
+			pcall(function()
+				if
+					v2:IsA("Frame")
+						or v2:IsA("TextButton")
+						or v2:IsA("TextBox")
+						or v2:IsA("ScrollingFrame")
+						or v2:IsA("ImageLabel")
+						or v2:IsA("ImageButton")
+				then
+					local __origBG = v2:GetAttribute("__origBG")
+
+					if __origBG == nil then
+						__origBG = v2.BackgroundTransparency
+						v2:SetAttribute("__origBG", __origBG)
+					end
+
+					if __origBG < 1 then
+						v2.BackgroundTransparency = math.clamp(__origBG + v1 * (1 - __origBG), 0, 1)
+					end
+				end
+
+				if v2:IsA("TextLabel") or v2:IsA("TextButton") or v2:IsA("TextBox") then
+					local __origTT = v2:GetAttribute("__origTT")
+
+					if __origTT == nil then
+						__origTT = v2.TextTransparency
+						v2:SetAttribute("__origTT", __origTT)
+					end
+
+					v2.TextTransparency = math.clamp(__origTT + v1 * (1 - __origTT), 0, 1)
+				end
+
+				if v2:IsA("ImageLabel") or v2:IsA("ImageButton") then
+					local __origIT = v2:GetAttribute("__origIT")
+
+					if __origIT == nil then
+						__origIT = v2.ImageTransparency
+						v2:SetAttribute("__origIT", __origIT)
+					end
+
+					v2.ImageTransparency = math.clamp(__origIT + v1 * (1 - __origIT), 0, 1)
+				end
+
+				if v2:IsA("UIStroke") then
+					local __origST = v2:GetAttribute("__origST")
+
+					if __origST == nil then
+						__origST = v2.Transparency
+						v2:SetAttribute("__origST", __origST)
+					end
+
+					v2.Transparency = math.clamp(__origST + v1 * (1 - __origST), 0, 1)
+				end
+			end)
+		end
+	end
+end
+
+local function func16(arg1)
+	table.insert(tbl8, arg1)
+end
+
+func("GuiTransparency", func15)
+local frame = Instance.new("Frame", fruitllyToasts)
+frame.Size = UDim2.new(0, 320, 1, -20)
+frame.Position = UDim2.new(1, -336, 0, 10)
+frame.BackgroundTransparency = 1
+frame.ZIndex = 100
+local uiListLayout = Instance.new("UIListLayout", frame)
+uiListLayout.Padding = UDim.new(0, 8)
+uiListLayout.SortOrder = Enum.SortOrder.LayoutOrder
+uiListLayout.HorizontalAlignment = Enum.HorizontalAlignment.Right
+uiListLayout.VerticalAlignment = Enum.VerticalAlignment.Bottom
+local num1 = 0
+
+local function func17(text, arg2, arg3)
+	if not tbl1.Notifications then
+		return
+	end
+
+	num1 = num1 + 1
+	local v1 = arg3 == "error" and tbl7.red or arg3 == "warn" and tbl7.yellow or tbl7.green
+	local v2 = (arg3 == "error" or arg3 == "warn") and "!" or "+"
+	local frame1 = Instance.new("Frame")
+	frame1.Size = UDim2.new(0, 300, 0, 52)
+	frame1.BackgroundColor3 = tbl7.panel
+	frame1.BorderSizePixel = 0
+	frame1.LayoutOrder = num1
+	frame1.ZIndex = 101
+	frame1.BackgroundTransparency = 1
+	frame1.Parent = frame
+	func13(frame1, 8)
+	local frame2 = Instance.new("Frame", frame1)
+	frame2.Size = UDim2.new(0, 3, 1, -16)
+	frame2.Position = UDim2.new(0, 8, 0, 8)
+	frame2.BackgroundColor3 = v1
+	frame2.BorderSizePixel = 0
+	frame2.BackgroundTransparency = 1
+	frame2.ZIndex = 102
+	func13(frame2, 2)
+	local textLabel = Instance.new("TextLabel", frame1)
+	textLabel.Size = UDim2.new(0, 26, 0, 26)
+	textLabel.Position = UDim2.new(0, 18, 0.5, -13)
+	textLabel.BackgroundTransparency = 1
+	textLabel.Text = v2
+	textLabel.Font = Enum.Font.GothamBlack
+	textLabel.TextSize = 20
+	textLabel.TextColor3 = v1
+	textLabel.TextTransparency = 1
+	textLabel.ZIndex = 102
+	local textLabel1 = Instance.new("TextLabel", frame1)
+	textLabel1.Size = UDim2.new(1, -60, 0, 16)
+	textLabel1.Position = UDim2.new(0, 50, 0, 10)
+	textLabel1.BackgroundTransparency = 1
+	textLabel1.Text = text
+	textLabel1.Font = Enum.Font.GothamBold
+	textLabel1.TextSize = 11
+	textLabel1.TextColor3 = v1
+	textLabel1.TextXAlignment = Enum.TextXAlignment.Left
+	textLabel1.TextTransparency = 1
+	textLabel1.ZIndex = 102
+	local textLabel2 = Instance.new("TextLabel", frame1)
+	textLabel2.Size = UDim2.new(1, -60, 0, 16)
+	textLabel2.Position = UDim2.new(0, 50, 0, 26)
+	textLabel2.BackgroundTransparency = 1
+	textLabel2.Text = arg2 or ""
+	textLabel2.Font = Enum.Font.Gotham
+	textLabel2.TextSize = 12
+	textLabel2.TextColor3 = tbl7.text
+	textLabel2.TextXAlignment = Enum.TextXAlignment.Left
+	textLabel2.TextTruncate = Enum.TextTruncate.AtEnd
+	textLabel2.TextTransparency = 1
+	textLabel2.ZIndex = 102
+	TweenService:Create(frame1, TweenInfo.new(0.25), {BackgroundTransparency = 0.1}):Play()
+	TweenService:Create(frame2, TweenInfo.new(0.25), {BackgroundTransparency = 0}):Play()
+	TweenService:Create(textLabel, TweenInfo.new(0.25), {TextTransparency = 0}):Play()
+	TweenService:Create(textLabel1, TweenInfo.new(0.25), {TextTransparency = 0}):Play()
+	TweenService:Create(textLabel2, TweenInfo.new(0.25), {TextTransparency = 0}):Play()
+	task.delay(
+		2.5,
+		function()
+			if not frame1.Parent then
+				return
+			end
+
+			local tween = TweenService:Create(
+				frame1,
+				TweenInfo.new(0.4),
+				{BackgroundTransparency = 1}
+			)
+			TweenService:Create(frame2, TweenInfo.new(0.4), {BackgroundTransparency = 1}):Play()
+			TweenService:Create(textLabel, TweenInfo.new(0.4), {TextTransparency = 1}):Play()
+			TweenService:Create(textLabel1, TweenInfo.new(0.4), {TextTransparency = 1}):Play()
+			TweenService:Create(textLabel2, TweenInfo.new(0.4), {TextTransparency = 1}):Play()
+			tween:Play()
+			tween.Completed:Wait()
+			frame1:Destroy()
+		end
+	)
+end
+
+local v6 = math.floor(720 * num)
+local v7 = math.floor(500 * num)
+local tbl9 = {Name = "Main", Size = UDim2.new(0, v6, 0, v7)}
+tbl9.Position = UDim2.new(0.5, -v6 / 2, 0.5, -v7 / 2)
+tbl9.BackgroundColor3 = tbl7.dark
+tbl9.Active = true
+local v8 = func12(tbl9)
+v8.Parent = fruitllyMM2Utility
+func13(v8, 12)
+local uiScale = Instance.new("UIScale", v8)
+uiScale.Scale = 0
+local v9 = func12({Size = UDim2.new(1, 0, 0, 48), BackgroundColor3 = tbl7.panel, Active = true})
+v9.Parent = v8
+func13(v9, 12)
+func12(
+	{
+		Size = UDim2.new(1, 0, 0, 12),
+		Position = UDim2.new(0, 0, 1, -12),
+		BackgroundColor3 = tbl7.panel
+	}
+).Parent =
+	v9
+Instance.new(
+	"UIGradient",
+	v9
+).Color = ColorSequence.new(
+	{
+		ColorSequenceKeypoint.new(0, Color3.fromRGB(60, 30, 110)),
+		ColorSequenceKeypoint.new(1, Color3.fromRGB(30, 20, 80))
+	}
+)
+local flag1 = false
+local Position
+local Position1
+v9.InputBegan:Connect(function(input)
+	if
+		input.UserInputType == Enum.UserInputType.MouseButton1
+			or input.UserInputType == Enum.UserInputType.Touch
+	then
+		flag1, Position = true, input.Position
+		Position1 = v8.Position
+	end
+end)
+v9.InputEnded:Connect(function(input)
+	if
+		input.UserInputType == Enum.UserInputType.MouseButton1
+			or input.UserInputType == Enum.UserInputType.Touch
+	then
+		flag1 = false
+	end
+end)
+__FruitllyTrackConn(
+	UserInputService.InputChanged:Connect(function(input)
+		if
+			flag1
+				and (input.UserInputType == Enum.UserInputType.MouseMovement
+					or input.UserInputType == Enum.UserInputType.Touch)
+		then
+			local v1 = input.Position - Position
+			local new = UDim2.new
+			local Scale = Position1.X.Scale
+			local Offset = Position1.X.Offset
+			local X = v1.X
+			local Y = Position1.Y
+			v8.Position = new(Scale, Offset + X, Y.Scale, Position1.Y.Offset + v1.Y)
+		end
+	end)
+)
+local textLabel = Instance.new("TextLabel", v9)
+textLabel.BackgroundTransparency = 1
+textLabel.Size = UDim2.new(0, 400, 1, 0)
+textLabel.Position = UDim2.new(0, 18, 0, 0)
+textLabel.Text = "FRUITLLY  •  MM2"
+textLabel.Font = Enum.Font.GothamBlack
+textLabel.TextSize = 16
+textLabel.TextColor3 = tbl7.text
+textLabel.TextXAlignment = Enum.TextXAlignment.Left
+local textLabel1 = Instance.new("TextLabel", v9)
+textLabel1.BackgroundTransparency = 1
+textLabel1.Size = UDim2.new(0, 140, 0, 20)
+textLabel1.Position = UDim2.new(1, -200, 0.5, -10)
+textLabel1.Text = "Eli is the goat 🐐"
+textLabel1.Font = Enum.Font.GothamBold
+textLabel1.TextSize = 12
+textLabel1.TextColor3 = tbl7.yellow
+textLabel1.TextXAlignment = Enum.TextXAlignment.Right
+local textButton = Instance.new("TextButton", v9)
+textButton.Size = UDim2.new(0, 36, 0, 36)
+textButton.Position = UDim2.new(1, -46, 0.5, -18)
+textButton.BackgroundColor3 = tbl7.red
+textButton.Text = "X"
+textButton.Font = Enum.Font.GothamBlack
+textButton.TextSize = 18
+textButton.TextColor3 = tbl7.text
+textButton.AutoButtonColor = false
+func13(textButton, 6)
+textButton.MouseEnter:Connect(function()
+	func14(textButton, {BackgroundColor3 = Color3.fromRGB(255, 110, 130)}, 0.15)
+end)
+textButton.MouseLeave:Connect(function()
+	func14(textButton, {BackgroundColor3 = tbl7.red}, 0.15)
+end)
+textButton.MouseButton1Click:Connect(function()
+	fruitllyMM2Utility.Enabled = false
+end)
+local v10 = func12(
+	{
+		Size = UDim2.new(1, 0, 1, -48),
+		Position = UDim2.new(0, 0, 0, 48),
+		BackgroundColor3 = tbl7.dark
+	}
+)
+v10.Parent = v8
+local v11 = func12(
+	{
+		Size = UDim2.new(0, 150, 1, -16),
+		Position = UDim2.new(0, 10, 0, 8),
+		BackgroundColor3 = tbl7.slot
+	}
+)
+v11.Parent = v10
+func13(v11, 8)
+local uiPadding = Instance.new("UIPadding", v11)
+uiPadding.PaddingTop = UDim.new(0, 8)
+uiPadding.PaddingBottom = UDim.new(0, 8)
+uiPadding.PaddingLeft = UDim.new(0, 6)
+uiPadding.PaddingRight = UDim.new(0, 6)
+local uiListLayout1 = Instance.new("UIListLayout", v11)
+uiListLayout1.Padding = UDim.new(0, 3)
+uiListLayout1.SortOrder = Enum.SortOrder.LayoutOrder
+local v12 = func12(
+	{
+		Size = UDim2.new(1, -176, 1, -16),
+		Position = UDim2.new(0, 168, 0, 8),
+		BackgroundColor3 = tbl7.slot
+	}
+)
+v12.Parent = v10
+func13(v12, 8)
+local tbl10 = {"MAIN", "COMBAT", "TELEPORT", "VISUALS", "AUTO FARM", "LOCAL", "SETTINGS"}
+local tbl11 = {}
+local v30
+local tbl12 = {}
+
+local function func18(arg1)
+	v30 = arg1
+
+	for k, v1 in pairs(tbl11) do
+		v1.Visible = k == arg1
+	end
+
+	for k1, v2 in pairs(tbl12) do
+		local v3 = k1 == arg1
+		func14(v2.frame, {BackgroundColor3 = v3 and tbl7.panel or tbl7.slot}, 0.15)
+		func14(v2.label, {TextColor3 = v3 and tbl7.text or tbl7.dim}, 0.15)
+		v2.label.Font = v3 and Enum.Font.GothamBlack or Enum.Font.GothamBold
+		v2.indicator.BackgroundTransparency = v3 and 0 or 1
+	end
+end
+
+for i, v13 in ipairs(tbl10) do
+	local textButton1 = Instance.new("TextButton")
+	textButton1.Size = UDim2.new(1, 0, 0, 32)
+	textButton1.BackgroundColor3 = tbl7.slot
+	textButton1.Text = ""
+	textButton1.AutoButtonColor = false
+	textButton1.LayoutOrder = i
+	textButton1.Parent = v11
+	func13(textButton1, 6)
+	local frame1 = Instance.new("Frame", textButton1)
+	frame1.Size = UDim2.new(0, 3, 0, 16)
+	frame1.Position = UDim2.new(0, 0, 0.5, -8)
+	frame1.BackgroundColor3 = tbl7.pink
+	frame1.BackgroundTransparency = 1
+	frame1.BorderSizePixel = 0
+	func13(frame1, 2)
+	local textLabel2 = Instance.new("TextLabel", textButton1)
+	textLabel2.BackgroundTransparency = 1
+	textLabel2.Size = UDim2.new(1, -20, 1, 0)
+	textLabel2.Position = UDim2.new(0, 12, 0, 0)
+	textLabel2.Text = v13
+	textLabel2.Font = Enum.Font.GothamBold
+	textLabel2.TextSize = 11
+	textLabel2.TextColor3 = tbl7.dim
+	textLabel2.TextXAlignment = Enum.TextXAlignment.Left
+	tbl12[v13] = {frame = textButton1, label = textLabel2, indicator = frame1}
+	textButton1.MouseEnter:Connect(function()
+		if v30 ~= v13 then
+			func14(textButton1, {BackgroundColor3 = tbl7.panel}, 0.15)
+		end
+	end)
+	textButton1.MouseLeave:Connect(function()
+		if v30 ~= v13 then
+			func14(textButton1, {BackgroundColor3 = tbl7.slot}, 0.15)
+		end
+	end)
+	textButton1.MouseButton1Click:Connect(function()
+		func18(v13)
+	end)
+end
+
+local function func19(parent, layoutOrder, arg3)
+	local textLabel = Instance.new("TextLabel")
+	textLabel.Size = UDim2.new(1, 0, 0, 20)
+	textLabel.BackgroundTransparency = 1
+	textLabel.Text = string.upper(arg3)
+	textLabel.Font = Enum.Font.GothamBlack
+	textLabel.TextSize = 11
+	textLabel.TextColor3 = tbl7.cyan
+	textLabel.TextXAlignment = Enum.TextXAlignment.Left
+	textLabel.LayoutOrder = layoutOrder
+	textLabel.Parent = parent
+end
+
+local function func20(arg1)
+	local scrollingFrame = Instance.new("ScrollingFrame")
+	scrollingFrame.Size = UDim2.new(1, -14, 1, -14)
+	scrollingFrame.Position = UDim2.new(0, 7, 0, 7)
+	scrollingFrame.BackgroundTransparency = 1
+	scrollingFrame.BorderSizePixel = 0
+	scrollingFrame.ScrollBarThickness = 4
+	scrollingFrame.ScrollBarImageColor3 = tbl7.border
+	scrollingFrame.ScrollBarImageTransparency = 0.4
+	scrollingFrame.CanvasSize = UDim2.new(0, 0, 0, 0)
+	scrollingFrame.Visible = false
+	scrollingFrame.Parent = v12
+	local uiListLayout = Instance.new("UIListLayout", scrollingFrame)
+	uiListLayout.Padding = UDim.new(0, 6)
+	uiListLayout.SortOrder = Enum.SortOrder.LayoutOrder
+	uiListLayout:GetPropertyChangedSignal("AbsoluteContentSize")
+		:Connect(function()
+			scrollingFrame.CanvasSize = UDim2.new(0, 0, 0, uiListLayout.AbsoluteContentSize.Y + 12)
+		end)
+	tbl11[arg1] = scrollingFrame
+	return scrollingFrame
+end
+
+local function func21(parent, arg2, arg3)
+	local v1 = func12(
+		{Size = UDim2.new(1, 0, 0, arg3 or 40), BackgroundColor3 = tbl7.panel, LayoutOrder = arg2}
+	)
+	v1.Parent = parent
+	func13(v1, 6)
+	return v1
+end
+
+local function func22(arg1, arg2, text, arg4)
+	local v1 = func21(arg1, arg2, 40)
+	local textLabel = Instance.new("TextLabel", v1)
+	textLabel.BackgroundTransparency = 1
+	textLabel.Size = UDim2.new(1, -80, 1, 0)
+	textLabel.Position = UDim2.new(0, 14, 0, 0)
+	textLabel.Text = text
+	textLabel.Font = Enum.Font.GothamBold
+	textLabel.TextSize = 13
+	textLabel.TextColor3 = tbl7.text
+	textLabel.TextXAlignment = Enum.TextXAlignment.Left
+	local textButton = Instance.new("TextButton", v1)
+	textButton.Size = UDim2.new(0, 46, 0, 22)
+	textButton.Position = UDim2.new(1, -60, 0.5, -11)
+	textButton.BackgroundColor3 = tbl7.slot
+	textButton.Text = ""
+	textButton.AutoButtonColor = false
+	func13(textButton, 11)
+	local frame = Instance.new("Frame", textButton)
+	frame.Size = UDim2.new(0, 16, 0, 16)
+	frame.Position = UDim2.new(0, 3, 0.5, -8)
+	frame.BackgroundColor3 = tbl7.dim
+	frame.BorderSizePixel = 0
+	func13(frame, 8)
+
+	local function func2(arg1)
+		if arg1 then
+			func14(textButton, {BackgroundColor3 = tbl7.pink}, 0.15)
+			func14(
+				frame,
+				{Position = UDim2.new(1, -19, 0.5, -8), BackgroundColor3 = tbl7.text},
+				0.15
+			)
+		else
+			func14(textButton, {BackgroundColor3 = tbl7.slot}, 0.15)
+			func14(frame, {Position = UDim2.new(0, 3, 0.5, -8), BackgroundColor3 = tbl7.dim}, 0.15)
+		end
+	end
+
+	func2(tbl1[arg4])
+	textButton.MouseButton1Click:Connect(function()
+		func1(arg4, not tbl1[arg4])
+	end)
+	func(arg4, func2)
+	return v1
+end
+
+local function func23(arg1, arg2, text, arg4, arg5, arg6, arg7)
+	local v1 = func21(arg1, arg2, 54)
+	local textLabel = Instance.new("TextLabel", v1)
+	textLabel.BackgroundTransparency = 1
+	textLabel.Size = UDim2.new(1, -80, 0, 16)
+	textLabel.Position = UDim2.new(0, 14, 0, 6)
+	textLabel.Text = text
+	textLabel.Font = Enum.Font.GothamBold
+	textLabel.TextSize = 12
+	textLabel.TextColor3 = tbl7.text
+	textLabel.TextXAlignment = Enum.TextXAlignment.Left
+	local textLabel1 = Instance.new("TextLabel", v1)
+	textLabel1.BackgroundTransparency = 1
+	textLabel1.Size = UDim2.new(0, 60, 0, 16)
+	textLabel1.Position = UDim2.new(1, -74, 0, 6)
+	textLabel1.Text = tostring(arg6)
+	textLabel1.Font = Enum.Font.GothamBlack
+	textLabel1.TextSize = 11
+	textLabel1.TextColor3 = tbl7.pink
+	textLabel1.TextXAlignment = Enum.TextXAlignment.Right
+	local frame = Instance.new("Frame", v1)
+	frame.Size = UDim2.new(1, -28, 0, 5)
+	frame.Position = UDim2.new(0, 14, 0, 32)
+	frame.BackgroundColor3 = tbl7.slot
+	frame.BorderSizePixel = 0
+	func13(frame, 3)
+	local frame1 = Instance.new("Frame", frame)
+	local v2 = arg6 - arg4
+	frame1.Size = UDim2.new(v2 / (arg5 - arg4), 0, 1, 0)
+	frame1.BackgroundColor3 = tbl7.pink
+	frame1.BorderSizePixel = 0
+	func13(frame1, 3)
+	local textButton = Instance.new("TextButton", frame)
+	textButton.Size = UDim2.new(0, 14, 0, 14)
+	local v3 = arg5 - arg4
+	local v4 = arg6 - arg4
+	textButton.Position = UDim2.new(v4 / v3, -7, 0.5, -7)
+	textButton.BackgroundColor3 = tbl7.text
+	textButton.Text = ""
+	textButton.AutoButtonColor = false
+	func13(textButton, 7)
+	local flag = false
+	local InputBegan = textButton.InputBegan
+
+	local function func(arg1)
+		local clamp = math.clamp
+		local X = frame.AbsolutePosition.X
+		local AbsoluteSize = frame.AbsoluteSize
+		local v1 = clamp((arg1 - X) / AbsoluteSize.X, 0, 1)
+		local v2 = math.floor(arg4 + v1 * (arg5 - arg4))
+		func1(arg7, v2)
+		textLabel1.Text = tostring(v2)
+		frame1.Size = UDim2.new(v1, 0, 1, 0)
+		textButton.Position = UDim2.new(v1, -7, 0.5, -7)
+	end
+
+	InputBegan:Connect(function(arg1)
+		if
+			arg1.UserInputType == Enum.UserInputType.MouseButton1
+				or arg1.UserInputType == Enum.UserInputType.Touch
+		then
+			flag = true
+		end
+	end)
+	__FruitllyTrackConn(
+		UserInputService.InputEnded:Connect(function(input)
+			if
+				input.UserInputType == Enum.UserInputType.MouseButton1
+					or input.UserInputType == Enum.UserInputType.Touch
+			then
+				flag = false
+			end
+		end)
+	)
+	__FruitllyTrackConn(
+		UserInputService.InputChanged:Connect(function(input)
+			if
+				flag
+					and (input.UserInputType == Enum.UserInputType.MouseMovement
+						or input.UserInputType == Enum.UserInputType.Touch)
+			then
+				func(input.Position.X)
+			end
+		end)
+	)
+	frame.InputBegan:Connect(function(input)
+		if
+			input.UserInputType == Enum.UserInputType.MouseButton1
+				or input.UserInputType == Enum.UserInputType.Touch
+		then
+			func(input.Position.X)
+		end
+	end)
+	return v1
+end
+
+local function func24(arg1, arg2, text, arg4, arg5)
+	local v1 = func21(arg1, arg2, 40)
+	local textLabel = Instance.new("TextLabel", v1)
+	textLabel.BackgroundTransparency = 1
+	textLabel.Size = UDim2.new(1, -100, 1, 0)
+	textLabel.Position = UDim2.new(0, 14, 0, 0)
+	textLabel.Text = text
+	textLabel.Font = Enum.Font.GothamBold
+	textLabel.TextSize = 13
+	textLabel.TextColor3 = tbl7.text
+	textLabel.TextXAlignment = Enum.TextXAlignment.Left
+	local textBox = Instance.new("TextBox", v1)
+	textBox.Size = UDim2.new(0, 72, 0, 26)
+	textBox.Position = UDim2.new(1, -86, 0.5, -13)
+	textBox.BackgroundColor3 = tbl7.slot
+	textBox.Text = tostring(arg4)
+	textBox.TextColor3 = tbl7.text
+	textBox.Font = Enum.Font.GothamBold
+	textBox.TextSize = 12
+	textBox.PlaceholderText = tostring(arg4)
+	textBox.PlaceholderColor3 = tbl7.faint
+	textBox.ClearTextOnFocus = false
+	func13(textBox, 5)
+	textBox.FocusLost:Connect(function()
+		local num = tonumber(textBox.Text)
+		if num then
+			func1(arg5, num)
+		else
+			textBox.Text = tostring(tbl1[arg5])
+		end
+	end)
+	return v1
+end
+
+local function func25(arg1, arg2, arg3)
+	local v1 = func21(arg1, arg2, 40)
+	local textLabel = Instance.new("TextLabel", v1)
+	textLabel.BackgroundTransparency = 1
+	textLabel.Size = UDim2.new(1, -140, 1, 0)
+	textLabel.Position = UDim2.new(0, 14, 0, 0)
+	textLabel.Text = tbl5[arg3] or arg3
+	textLabel.Font = Enum.Font.GothamBold
+	textLabel.TextSize = 13
+	textLabel.TextColor3 = tbl7.text
+	textLabel.TextXAlignment = Enum.TextXAlignment.Left
+	local textButton = Instance.new("TextButton", v1)
+	textButton.Size = UDim2.new(0, 120, 0, 26)
+	textButton.Position = UDim2.new(1, -134, 0.5, -13)
+	textButton.BackgroundColor3 = tbl7.slot
+	textButton.Text = tbl1.Hotkeys[arg3].Name
+	textButton.Font = Enum.Font.GothamBold
+	textButton.TextSize = 11
+	textButton.TextColor3 = tbl7.cyan
+	textButton.AutoButtonColor = false
+	func13(textButton, 5)
+	local flag = false
+	textButton.MouseButton1Click:Connect(function()
+		flag = true
+		textButton.Text = "Press key..."
+		textButton.TextColor3 = tbl7.yellow
+	end)
+	__FruitllyTrackConn(
+		UserInputService.InputBegan:Connect(function(input, _)
+			if not flag then
+				return
+			end
+			if input.UserInputType == Enum.UserInputType.Keyboard then
+				tbl1.Hotkeys[arg3] = input.KeyCode
+				textButton.Text = input.KeyCode.Name
+				textButton.TextColor3 = tbl7.cyan
+				flag = false
+			end
+		end)
+	)
+	return v1
+end
+
+local function func26(arg1, arg2, text, arg4)
+	local v1 = func21(arg1, arg2, 40)
+	local textButton = Instance.new("TextButton", v1)
+	textButton.Size = UDim2.new(1, -16, 1, -10)
+	textButton.Position = UDim2.new(0, 8, 0, 5)
+	textButton.BackgroundColor3 = tbl7.slot
+	textButton.Text = text
+	textButton.Font = Enum.Font.GothamBold
+	textButton.TextSize = 12
+	textButton.TextColor3 = tbl7.text
+	textButton.AutoButtonColor = false
+	func13(textButton, 5)
+	local uiGradient = Instance.new("UIGradient", textButton)
+	uiGradient.Color = ColorSequence.new(
+		Color3.fromRGB(255, 100, 210),
+		Color3.fromRGB(170, 60, 220)
+	)
+	uiGradient.Rotation = 90
+	textButton.MouseEnter:Connect(function()
+		uiGradient.Color = ColorSequence.new(
+			Color3.fromRGB(100, 220, 255),
+			Color3.fromRGB(80, 140, 255)
+		)
+	end)
+	textButton.MouseLeave:Connect(function()
+		uiGradient.Color = ColorSequence.new(
+			Color3.fromRGB(255, 100, 210),
+			Color3.fromRGB(170, 60, 220)
+		)
+	end)
+	textButton.MouseButton1Click:Connect(arg4)
+	return v1
+end
+
+local function func27(arg1, arg2, text)
+	local v1 = func21(arg1, arg2, 40)
+	local textLabel = Instance.new("TextLabel", v1)
+	textLabel.BackgroundTransparency = 1
+	textLabel.Size = UDim2.new(0, 60, 1, 0)
+	textLabel.Position = UDim2.new(0, 14, 0, 0)
+	textLabel.Text = text
+	textLabel.Font = Enum.Font.GothamBold
+	textLabel.TextSize = 13
+	textLabel.TextColor3 = tbl7.text
+	textLabel.TextXAlignment = Enum.TextXAlignment.Left
+	local textBox = Instance.new("TextBox", v1)
+	textBox.Size = UDim2.new(1, -180, 0, 26)
+	textBox.Position = UDim2.new(0, 80, 0.5, -13)
+	textBox.BackgroundColor3 = tbl7.slot
+	textBox.Text = ""
+	textBox.PlaceholderText = "Search player..."
+	textBox.PlaceholderColor3 = tbl7.faint
+	textBox.TextColor3 = tbl7.text
+	textBox.Font = Enum.Font.Gotham
+	textBox.TextSize = 11
+	textBox.ClearTextOnFocus = false
+	textBox.TextXAlignment = Enum.TextXAlignment.Left
+	func13(textBox, 5)
+	local textLabel1 = Instance.new("TextLabel", v1)
+	textLabel1.BackgroundTransparency = 1
+	textLabel1.Size = UDim2.new(0, 100, 0, 12)
+	textLabel1.Position = UDim2.new(1, -108, 1, -14)
+	textLabel1.Text = ""
+	textLabel1.Font = Enum.Font.GothamBold
+	textLabel1.TextSize = 10
+	textLabel1.TextColor3 = tbl7.cyan
+	textLabel1.TextXAlignment = Enum.TextXAlignment.Right
+	local scrollingFrame = Instance.new("ScrollingFrame", fruitllyMM2Utility)
+	scrollingFrame.Size = UDim2.new(0, 240, 0, 0)
+	scrollingFrame.BackgroundColor3 = tbl7.slot
+	scrollingFrame.BorderSizePixel = 0
+	scrollingFrame.Visible = false
+	scrollingFrame.ZIndex = 500
+	scrollingFrame.ScrollBarThickness = 3
+	scrollingFrame.ScrollBarImageColor3 = tbl7.border
+	scrollingFrame.CanvasSize = UDim2.new(0, 0, 0, 0)
+	func13(scrollingFrame, 6)
+	Instance.new("UIListLayout", scrollingFrame).Padding = UDim.new(0, 2)
+
+	local function func()
+		local AbsolutePosition = textBox.AbsolutePosition
+		local AbsoluteSize = textBox.AbsoluteSize
+		scrollingFrame.Position = UDim2.new(
+			0,
+			AbsolutePosition.X,
+			0,
+			AbsolutePosition.Y + AbsoluteSize.Y + 4
+		)
+		scrollingFrame.Size = UDim2.new(0, AbsoluteSize.X, 0, scrollingFrame.Size.Y.Offset)
+	end
+
+	local Focused = textBox.Focused
+
+	local function func2()
+		for _, child in ipairs(scrollingFrame:GetChildren()) do
+			if child:IsA("TextButton") then
+				child:Destroy()
+			end
+		end
+
+		local v1 = string.lower(textBox.Text)
+		local num = 0
+
+		for _, player in ipairs(Players:GetPlayers()) do
+			if
+				player ~= LocalPlayer
+					and (v1 == "" or string.find(string.lower(player.Name), v1, 1, true))
+			then
+				local textButton = Instance.new("TextButton")
+				textButton.Size = UDim2.new(1, 0, 0, 24)
+				textButton.BackgroundColor3 = tbl7.slot
+				textButton.Text = player.Name
+				textButton.Font = Enum.Font.Gotham
+				textButton.TextSize = 11
+				textButton.TextColor3 = tbl7.text
+				textButton.AutoButtonColor = false
+				textButton.ZIndex = 501
+				textButton.Parent = scrollingFrame
+				func13(textButton, 4)
+				local UserId = player.UserId
+				local Name = player.Name
+				textButton.MouseEnter:Connect(function()
+					func14(textButton, {BackgroundColor3 = tbl7.panel}, 0.1)
+				end)
+				textButton.MouseLeave:Connect(function()
+					func14(textButton, {BackgroundColor3 = tbl7.slot}, 0.1)
+				end)
+				textButton.MouseButton1Click:Connect(function()
+					func1("SelectedPlayerUserId", UserId)
+					textBox.Text = Name
+					textLabel1.Text = Name
+					scrollingFrame.Visible = false
+					func17("TARGET SET", Name, "info")
+				end)
+				num = num + 1
+
+				if num >= 20 then
+					break
+				end
+			end
+		end
+
+		scrollingFrame.Size = UDim2.new(0, textBox.AbsoluteSize.X, 0, math.min(6, num) * 26)
+		scrollingFrame.CanvasSize = UDim2.new(0, 0, 0, num * 26)
+		func()
+	end
+
+	Focused:Connect(function()
+		func2()
+		func()
+		scrollingFrame.Visible = true
+	end)
+	textBox:GetPropertyChangedSignal("Text"):Connect(func2)
+	textBox.FocusLost:Connect(function()
+		task.wait(0.15)
+		scrollingFrame.Visible = false
+	end)
+	__FruitllyTrackConn(
+		Players.PlayerAdded:Connect(function()
+			if scrollingFrame.Visible then
+				func2()
+			end
+		end)
+	)
+	__FruitllyTrackConn(
+		Players.PlayerRemoving:Connect(function(player)
+			if tbl1.SelectedPlayerUserId == player.UserId then
+				func1("SelectedPlayerUserId", nil)
+				textBox.Text = ""
+				textLabel1.Text = ""
+				func17("TARGET LOST", player.Name .. " left", "warn")
+			end
+			if scrollingFrame.Visible then
+				func2()
+			end
+		end)
+	)
+	return v1
+end
+
+local function func28()
+	if not tbl1.SelectedPlayerUserId then
+		return nil
+	end
+
+	for _, player in ipairs(Players:GetPlayers()) do
+		if player.UserId == tbl1.SelectedPlayerUserId then
+			return player
+		end
+	end
+
+	return nil
+end
+
+local function func29()
+	if LocalPlayer.Character then
+		for _, child in ipairs(LocalPlayer.Character:GetChildren()) do
+			if child:IsA("Tool") then
+				local ok, result = pcall(function()
+					return child:HasTag("Weapon_Gun")
+				end)
+				if ok and result or child.Name == "Gun" then
+					return child, true
+				end
+			end
+		end
+	end
+
+	for _, child1 in ipairs(LocalPlayer.Backpack:GetChildren()) do
+		if child1:IsA("Tool") then
+			local ok1, result1 = pcall(function()
+				return child1:HasTag("Weapon_Gun")
+			end)
+			if ok1 and result1 or child1.Name == "Gun" then
+				return child1, false
+			end
+		end
+	end
+
+	return nil, false
+end
+
+local function func30()
+	local v1, v2 = func29()
+
+	if not v1 then
+		return nil
+	end
+
+	if not v2 then
+		local v3 = func4(LocalPlayer)
+		if v3 then
+			v3:EquipTool(v1)
+			task.wait(0.15)
+			v1 = func29()
+		end
+	end
+
+	return v1
+end
+
+local function func31()
+	local CurrentCamera = Workspace.CurrentCamera
+	local MouseLock = LocalPlayer.PlayerScripts:FindFirstChild("MouseLock")
+	local vector2
+
+	if MouseLock and MouseLock:GetAttribute("Enabled") == true then
+		vector2 = Vector2.new(CurrentCamera.ViewportSize.X / 2, CurrentCamera.ViewportSize.Y / 2)
+	else
+		vector2 = UserInputService:GetMouseLocation()
+	end
+
+	local playerRef
+	local magnitude
+
+	for _, player in ipairs(Players:GetPlayers()) do
+		if player ~= LocalPlayer and func5(player) and func6(player, "Weapon_Knife") then
+			local v1 = func3(player)
+			if v1 then
+				local v2, v3 = CurrentCamera:WorldToScreenPoint(v1.Position)
+				if v3 then
+					local Magnitude = (Vector2.new(v2.X, v2.Y) - vector2).Magnitude
+					if Magnitude <= tbl1.SilentAimFOV then
+						if not magnitude or Magnitude < magnitude then
+							magnitude = Magnitude
+							playerRef = player
+						end
+					end
+				end
+			end
+		end
+	end
+
+	return playerRef
+end
+
+if WeaponService and not _G.__FruitllyWeaponServicePatched then
+	_G.__FruitllyOrigGMTCF = _G.__FruitllyOrigGMTCF or WeaponService.GetMouseTargetCFrame
+	_G.__FruitllyOrigGTP = _G.__FruitllyOrigGTP or WeaponService.GetTargetPosition
+	_G.__FruitllyWeaponServicePatched = true
+
+	function WeaponService.GetMouseTargetCFrame(arg1)
+		if tbl1.SilentAim then
+			local v1 = func31()
+			if v1 and v1.Character then
+				local v2 = func3(v1)
+				local v3 = v1.Character:FindFirstChild("UpperTorso") or v2
+
+				if v3 then
+					local Position = v3.Position
+					local v4 = (v3.AssemblyLinearVelocity or v3.Velocity) * 0.1
+					local v5 = Position + v4
+					return CFrame.new(v5)
+				end
+			end
+		end
+		return _G.__FruitllyOrigGMTCF(arg1)
+	end
+
+	function WeaponService.GetTargetPosition(arg1, arg2, arg3)
+		if tbl1.SilentAim then
+			local v1 = func31()
+			if v1 and v1.Character then
+				local v2 = func3(v1)
+				local v3 = v1.Character:FindFirstChild("UpperTorso") or v2
+
+				if v3 then
+					local v4 = v3.Position + (v3.AssemblyLinearVelocity or v3.Velocity) * 0.1
+					return CFrame.new(v4)
+				end
+			end
+		end
+		return _G.__FruitllyOrigGTP(arg1, arg2, arg3)
+	end
+end
+
+local function func32(arg1)
+	if not arg1 or not func5(arg1) then
+		return false, "no target"
+	end
+
+	local v1 = func30()
+
+	if not v1 then
+		return false, "no gun"
+	end
+
+	local Shoot = v1:FindFirstChild("Shoot")
+
+	if not Shoot then
+		return false, "no Shoot remote"
+	end
+
+	local Character = LocalPlayer.Character
+
+	if not Character then
+		return false
+	end
+
+	local HumanoidRootPart = Character:FindFirstChild("HumanoidRootPart")
+
+	if not HumanoidRootPart then
+		return false
+	end
+
+	local v2 = arg1
+
+	if tbl1.SilentAim then
+		local v3 = func31()
+		if v3 and func5(v3) then
+			v2 = v3
+		end
+	end
+
+	local v4 = func3(v2)
+	local v5 = v2.Character:FindFirstChild("UpperTorso") or v4
+
+	if not v5 then
+		return false
+	end
+
+	local Value = game:GetService("Stats").Network.ServerStatsItem["Data Ping"]:GetValue()
+	local AssemblyLinearVelocity = v5.AssemblyLinearVelocity
+	local v6 = Value / 1000
+	local v7 = v5.Position + (AssemblyLinearVelocity or v5.Velocity) * v6 * 1.1
+	local GunRaycastAttachment = HumanoidRootPart:FindFirstChild("GunRaycastAttachment")
+	local cFrame = CFrame.new(
+		GunRaycastAttachment and GunRaycastAttachment.WorldCFrame.Position
+			or HumanoidRootPart.Position,
+		v7
+	)
+	local cFrame1 = CFrame.new(v7)
+	local ok, result = pcall(function()
+		Shoot:FireServer(cFrame, cFrame1)
+	end)
+	return ok, result
+end
+
+local v31
+
+local function func33()
+	if v31 and v31.Parent then
+		return v31
+	end
+
+	v31 = nil
+
+	for _, descendant in ipairs(Workspace:GetDescendants()) do
+		if descendant:IsA("BasePart") and descendant.Name == "GunDrop" then
+			v31 = descendant
+			break
+		end
+	end
+
+	return v31
+end
+
+local function __FruitllyGrabGun(arg1)
+	if not func7() then
+		if arg1 then
+			arg1(false, "lobby - wait for round")
+		end
+		return
+	end
+
+	local v1 = func11()
+
+	if v1 == "Lobby" or v1 == "Unknown" then
+		if arg1 then
+			arg1(false, "spectator - wait to join round")
+		end
+		return
+	end
+
+	if not func5(LocalPlayer) then
+		if arg1 then
+			arg1(false, "you are dead")
+		end
+		return
+	end
+
+	if v1 ~= "Innocent" then
+		if arg1 then
+			arg1(false, "innocent only (you are " .. v1 .. ")")
+		end
+		return
+	end
+
+	local v2 = func3(LocalPlayer)
+
+	if not v2 then
+		if arg1 then
+			arg1(false, "no character")
+		end
+		return
+	end
+
+	local CFrame1 = v2.CFrame
+
+	if not CFrame1 then
+		if arg1 then
+			arg1(false, "couldn't lock position")
+		end
+		return
+	end
+
+	local v3 = func33()
+
+	if not v3 then
+		if arg1 then
+			arg1(false, "no gun drop")
+		end
+		return
+	end
+
+	task.spawn(function()
+		local function func()
+			for _, child in ipairs(LocalPlayer.Backpack:GetChildren()) do
+				if child:IsA("Tool") then
+					local ok, result = pcall(function()
+						return child:HasTag("Weapon_Gun")
+					end)
+					if ok and result or child.Name == "Gun" then
+						return true
+					end
+				end
+			end
+
+			if LocalPlayer.Character then
+				for _, child1 in ipairs(LocalPlayer.Character:GetChildren()) do
+					if child1:IsA("Tool") then
+						local ok1, result1 = pcall(function()
+							return child1:HasTag("Weapon_Gun")
+						end)
+						if ok1 and result1 or child1.Name == "Gun" then
+							return true
+						end
+					end
+				end
+			end
+
+			return false
+		end
+
+		if
+			pcall(function()
+				if firetouchinterest then
+					firetouchinterest(v2, v3, 0)
+					task.wait(0.05)
+					firetouchinterest(v2, v3, 1)
+				else
+					error("firetouchinterest not available")
+				end
+			end)
+		then
+			task.wait(0.2)
+			if func() then
+				if arg1 then
+					arg1(true, "silent")
+				end
+				return
+			end
+		end
+
+		pcall(function()
+			if getconnections then
+				for _, v1 in ipairs(getconnections(v3.Touched) or {}) do
+					pcall(function()
+						v1:Fire(v2)
+					end)
+				end
+				task.wait(0.15)
+			end
+		end)
+
+		if func() then
+			if arg1 then
+				arg1(true, "connection fire")
+			end
+			return
+		end
+
+		local num = 1
+
+		while v3.Parent do
+			if func5(LocalPlayer) then
+				pcall(function()
+					if firetouchinterest then
+						firetouchinterest(v2, v3, 0)
+						firetouchinterest(v2, v3, 1)
+					end
+				end)
+				task.wait(0.1)
+
+				if func() then
+					if arg1 then
+						arg1(true, "silent retry")
+					end
+					return
+				end
+
+				num = num + 1
+
+				if not (num > 5) then
+					continue
+				end
+			end
+			break
+		end
+
+		func17("GRAB GUN", "Silent failed - physical grab", "warn")
+		local num1 = 1
+
+		while v3 and v3.Parent do
+			if func5(LocalPlayer) then
+				local v1 = func3(LocalPlayer)
+				if v1 then
+					local CFrame2 = v3.CFrame
+					if CFrame2 then
+						pcall(function()
+							v1.CFrame = CFrame2 + Vector3.new(0, 3, 0)
+						end)
+						task.wait(0.08)
+
+						if func() then
+							task.wait(0.1)
+							local num2 = 1
+
+							while true do
+								local v4 = func3(LocalPlayer)
+
+								if v4 and CFrame1 then
+									pcall(function()
+										v4.CFrame = CFrame1
+									end)
+									pcall(function()
+										v4.Velocity = Vector3.new(0, 0, 0)
+									end)
+									pcall(function()
+										v4.RotVelocity = Vector3.new(0, 0, 0)
+									end)
+									pcall(function()
+										v4.AssemblyLinearVelocity = Vector3.new(0, 0, 0)
+									end)
+									pcall(function()
+										v4.AssemblyAngularVelocity = Vector3.new(0, 0, 0)
+									end)
+
+									if (v4.Position - CFrame1.Position).Magnitude < 5 then
+										break
+									end
+								end
+
+								task.wait(0.05)
+								num2 = num2 + 1
+
+								if num2 > 8 then
+									break
+								end
+							end
+
+							if arg1 then
+								arg1(true, "physical")
+							end
+
+							return
+						end
+
+						num1 = num1 + 1
+
+						if not (num1 > 10) then
+							continue
+						end
+					end
+				end
+			end
+			break
+		end
+
+		local v5 = func3(LocalPlayer)
+
+		if v5 and CFrame1 then
+			local num3 = 1
+			while true do
+				pcall(function()
+					v5.CFrame = CFrame1
+				end)
+				pcall(function()
+					v5.Velocity = Vector3.new(0, 0, 0)
+				end)
+
+				if (v5.Position - CFrame1.Position).Magnitude < 5 then
+					break
+				end
+
+				task.wait(0.05)
+				num3 = num3 + 1
+
+				if num3 > 5 then
+					break
+				end
+			end
+		end
+
+		if arg1 then
+			arg1(false, "grab failed")
+		end
+	end)
+end
+
+local function func34()
+	local Character = LocalPlayer.Character
+
+	if not Character then
+		return nil
+	end
+
+	for _, child in ipairs(Character:GetChildren()) do
+		if child:IsA("Tool") then
+			local ok, result = pcall(function()
+				return child:HasTag("Weapon_Knife")
+			end)
+			if ok and result or child.Name == "Knife" then
+				return child
+			end
+		end
+	end
+
+	for _, child1 in ipairs(LocalPlayer.Backpack:GetChildren()) do
+		if child1:IsA("Tool") then
+			local ok1, result1 = pcall(function()
+				return child1:HasTag("Weapon_Knife")
+			end)
+			if ok1 and result1 or child1.Name == "Knife" then
+				local v1 = func4(LocalPlayer)
+
+				if v1 then
+					v1:EquipTool(child1)
+				end
+
+				return child1
+			end
+		end
+	end
+
+	return nil
+end
+
+local function func35(arg1)
+	if not arg1 or arg1 == LocalPlayer or not func5(arg1) then
+		return false
+	end
+
+	local v1 = func34()
+
+	if not v1 then
+		return false
+	end
+
+	local Events = v1:FindFirstChild("Events")
+
+	if not Events then
+		return false
+	end
+
+	local HandleTouched = Events:FindFirstChild("HandleTouched")
+	local KnifeStabbed = Events:FindFirstChild("KnifeStabbed")
+	local v2 = func3(arg1)
+
+	if not v2 then
+		return false
+	end
+
+	if HandleTouched then
+		pcall(function()
+			HandleTouched:FireServer(v2)
+		end)
+	end
+
+	if KnifeStabbed then
+		pcall(function()
+			KnifeStabbed:FireServer(v2)
+		end)
+	end
+
+	return true
+end
+
+local function __FruitllyKillAll()
+	if not func7() then
+		func17("KILL ALL", "Lobby - wait for round", "warn")
+		return
+	end
+
+	if func11() ~= "Murderer" then
+		func17("KILL ALL", "Only as Murderer", "warn")
+		return
+	end
+
+	if not func5(LocalPlayer) then
+		func17("KILL ALL", "You are dead", "warn")
+		return
+	end
+
+	local num = 0
+
+	for _, player in ipairs(Players:GetPlayers()) do
+		if player ~= LocalPlayer and func5(player) then
+			if func35(player) then
+				num = num + 1
+			end
+		end
+	end
+
+	func17("KILL ALL", num .. " stabbed", "info")
+end
+
+local v14 = func20("MAIN")
+func19(v14, 1, "Fling Actions")
+func22(v14, 2, "Fling Murderer", "FlingMurderer")
+func22(v14, 3, "Fling Sheriff", "FlingSheriff")
+func19(v14, 4, "Player Selection")
+func27(v14, 5, "Target")
+func22(v14, 6, "Fling Selected Player", "FlingSelected")
+func19(v14, 7, "Actions")
+func26(v14, 8, "KILL ALL (Murderer only)", __FruitllyKillAll)
+func19(v14, 9, "Protection")
+func22(v14, 10, "Anti-Fling (collision)", "AntiFling")
+func19(v14, 11, "Movement")
+func22(v14, 12, "Speed Glitch", "SpeedGlitch")
+func22(v14, 13, "Anti-AFK", "AntiAFK")
+local v15 = func20("COMBAT")
+func19(v15, 1, "Gun Actions")
+func26(
+	v15,
+	2,
+	"GRAB GUN",
+	function()
+		__FruitllyGrabGun(function(arg1, arg2)
+			if arg1 then
+				func17("GRAB GUN", "Got gun (" .. (arg2 or "?") .. ")", "info")
+			else
+				func17("GRAB GUN", arg2 or "Failed", "warn")
+			end
+		end)
+	end
+)
+func22(v15, 3, "Auto Grab Gun", "AutoGrabGun")
+func26(
+	v15,
+	4,
+	"SHOOT (tap)",
+	function()
+		local v1 = func11()
+
+		if v1 ~= "Sheriff" and v1 ~= "Hero" then
+			func17("SHOOT", "Not sheriff/hero", "warn")
+			return
+		end
+
+		local v2 = func9()
+
+		if not v2 then
+			func17("SHOOT", "No murderer", "warn")
+			return
+		end
+
+		local v3, v4 = func32(v2)
+
+		if v3 then
+			func17("SHOOT", "Fired at " .. v2.Name, "info")
+		else
+			func17("SHOOT", v4 or "Failed", "warn")
+		end
+	end
+)
+func22(v15, 5, "Auto Shoot", "AutoShoot")
+func19(v15, 6, "Knife Aura")
+func22(v15, 7, "Knife Aura", "KnifeAura")
+func23(v15, 8, "Knife Radius", 5, 100, tbl1.KnifeRadius, "KnifeRadius")
+func19(v15, 9, "Aim")
+func22(v15, 10, "Camlock", "Camlock")
+func19(v15, 11, "Silent Aim")
+func22(v15, 12, "Silent Aim (Sheriff/Hero)", "SilentAim")
+func23(v15, 13, "Silent Aim FOV (px)", 0, 500, tbl1.SilentAimFOV, "SilentAimFOV")
+func22(v15, 14, "Show FOV Circle", "ShowSilentAimFOV")
+local v16 = func20("TELEPORT")
+func26(
+	v16,
+	1,
+	"TELEPORT TO MURDERER",
+	function()
+		local v1 = func9()
+
+		if not v1 then
+			func17("NO MURDERER", "Not found", "warn")
+			return
+		end
+
+		if v1 == LocalPlayer then
+			func17("SELF", "You ARE the Murderer", "warn")
+			return
+		end
+
+		local v2 = func3(LocalPlayer)
+		local v3 = func3(v1)
+
+		if v2 and v3 then
+			v2.CFrame = v3.CFrame + Vector3.new(0, 0, 4)
+			func17("TELEPORT", v1.Name, "info")
+		end
+	end
+)
+func26(
+	v16,
+	2,
+	"TELEPORT TO SHERIFF",
+	function()
+		local v1 = func10()
+
+		if not v1 then
+			func17("NO SHERIFF", "Not found", "warn")
+			return
+		end
+
+		if v1 == LocalPlayer then
+			func17("SELF", "You ARE the Sheriff", "warn")
+			return
+		end
+
+		local v2 = func3(LocalPlayer)
+		local v3 = func3(v1)
+
+		if v2 and v3 then
+			v2.CFrame = v3.CFrame + Vector3.new(0, 0, 4)
+			func17("TELEPORT", v1.Name, "info")
+		end
+	end
+)
+func19(v16, 3, "Custom Target")
+func27(v16, 4, "Target")
+func26(
+	v16,
+	5,
+	"TELEPORT TO SELECTED",
+	function()
+		local v1 = func28()
+
+		if not v1 then
+			func17("NO TARGET", "Select player first", "warn")
+			return
+		end
+
+		local v2 = func3(LocalPlayer)
+		local v3 = func3(v1)
+
+		if v2 and v3 then
+			v2.CFrame = v3.CFrame + Vector3.new(0, 0, 4)
+			func17("TELEPORT", v1.Name, "info")
+		end
+	end
+)
+local v17 = func20("VISUALS")
+func19(v17, 1, "Player ESP")
+func22(v17, 2, "ESP Enabled", "ESP")
+func22(v17, 3, "Show Names", "ESPNames")
+func22(v17, 4, "Show Distance", "ESPDistance")
+func19(v17, 5, "Gun ESP")
+func22(v17, 6, "Show Dropped Gun", "GunESP")
+local v18 = func20("AUTO FARM")
+func19(v18, 1, "Candy Auto Farm")
+func22(v18, 2, "Auto Farm Candy", "AutoFarm")
+func19(v18, 3, "On Max Candy (50)")
+local v19 = func21(v18, 4, 30)
+local textLabel3 = Instance.new("TextLabel", v19)
+textLabel3.BackgroundTransparency = 1
+textLabel3.Size = UDim2.new(1, -28, 1, 0)
+textLabel3.Position = UDim2.new(0, 14, 0, 0)
+textLabel3.Text = "Innocent/Sheriff = fling murderer  |  Murderer = reset self"
+textLabel3.Font = Enum.Font.Gotham
+textLabel3.TextSize = 10
+textLabel3.TextColor3 = tbl7.faint
+textLabel3.TextXAlignment = Enum.TextXAlignment.Left
+local v20 = func20("LOCAL")
+func19(v20, 1, "Movement Tricks")
+func22(v20, 2, "Infinite Jump", "InfiniteJump")
+func22(v20, 3, "Noclip", "Noclip")
+func19(v20, 4, "WalkSpeed")
+func24(v20, 5, "WalkSpeed", 16, "WalkSpeed")
+func22(v20, 6, "Auto WalkSpeed", "AutoWalkSpeed")
+func19(v20, 7, "JumpPower")
+func24(v20, 8, "JumpPower", 50, "JumpPower")
+func22(v20, 9, "Auto JumpPower", "AutoJumpPower")
+local v21 = func20("SETTINGS")
+func19(v21, 1, "GUI")
+func22(v21, 2, "Notifications", "Notifications")
+func22(v21, 3, "Animations", "Animations")
+func23(v21, 4, "GUI Transparency", 0, 60, tbl1.GuiTransparency, "GuiTransparency")
+func19(v21, 5, "Floating Buttons (mobile)")
+func22(v21, 6, "Floating Buttons Enabled", "FloatingEnabled")
+func22(v21, 7, "Lock Floating Buttons", "FloatingLocked")
+func26(
+	v21,
+	8,
+	"MANAGE FLOATING BUTTONS",
+	function()
+		_G.__OpenFloatingManager()
+	end
+)
+func26(
+	v21,
+	9,
+	"RESET BUTTON POSITIONS",
+	function()
+		_G.__ResetFloatingPositions()
+		func17("RESET", "Positions reset", "info")
+	end
+)
+func19(v21, 10, "Hotkeys (PC)")
+
+for i1, v22 in ipairs(tbl4) do
+	func25(v21, 10 + i1, v22)
+end
+
+func18("MAIN")
+_G.__FruitllyKillAll = __FruitllyKillAll
+_G.__FruitllyGrabGun = __FruitllyGrabGun
+
+function _G.__FruitllyCachedGunDrop()
+	return v31
+end
+
+function _G.__FruitllySetCachedGunDrop(arg1)
+	v31 = arg1
+end
+
+_G.__FruitllyTrackConn = __FruitllyTrackConn
+_G.__FruitllyUIScale = num
+local __FruitllyTrackConn1 = _G.__FruitllyTrackConn
+local tbl13 = {}
+local tbl14 = {}
+
+function _G.__ResetFloatingPositions()
+	local num = 0
+	for k, v1 in pairs(tbl13) do
+		local uDim2 = UDim2.new(0.5, -60 + num * 30, 0.5, -28 + num * 30)
+		v1.Position = uDim2
+		tbl14[k] = uDim2
+		num = num + 1
+	end
+end
+
+local tbl15 = {Shoot = true, KillAll = true, GrabGun = true}
+
+local function func36(arg1)
+	if tbl13[arg1] then
+		return
+	end
+
+	local v1 = num
+	local v2 = math.floor(120 * v1)
+	local v3 = math.floor(56 * v1)
+	local v4 = func12(
+		{
+			Name = arg1,
+			Size = UDim2.new(0, v2, 0, v3),
+			Position = tbl14[arg1]
+				or (function()
+					local num = 0
+
+					for _ in pairs(tbl13) do
+						num = num + 1
+					end
+
+					return UDim2.new(0.5, -v2 / 2 + num * 30, 0.5, -v3 / 2 + num * 30)
+				end)(),
+			BackgroundColor3 = Color3.fromRGB(50, 40, 85),
+			Active = true
+		}
+	)
+	v4.Parent = fruitllyFloatingButtons
+	func13(v4, 10)
+	local textLabel = Instance.new("TextLabel", v4)
+	textLabel.BackgroundTransparency = 1
+	textLabel.Size = UDim2.new(1, 0, 0, 20)
+	textLabel.Position = UDim2.new(0, 0, 0, 6)
+	textLabel.Text = tbl2[arg1] or arg1
+	textLabel.Font = Enum.Font.GothamBlack
+	textLabel.TextSize = 11
+	textLabel.TextColor3 = tbl7.text
+	local textLabel1 = Instance.new("TextLabel", v4)
+	textLabel1.BackgroundTransparency = 1
+	textLabel1.Size = UDim2.new(1, 0, 0, 20)
+	textLabel1.Position = UDim2.new(0, 0, 0, 28)
+	textLabel1.Text = "OFF"
+	textLabel1.Font = Enum.Font.GothamBlack
+	textLabel1.TextSize = 14
+	textLabel1.TextColor3 = tbl7.dim
+	local v5 = tbl15[arg1]
+	local v6 = tbl1[arg1] ~= nil and not v5
+
+	local function func2(arg1)
+		if arg1 then
+			textLabel1.Text = "ON"
+			textLabel1.TextColor3 = tbl7.green
+			v4.BackgroundColor3 = Color3.fromRGB(55, 80, 55)
+		else
+			textLabel1.Text = "OFF"
+			textLabel1.TextColor3 = tbl7.dim
+			v4.BackgroundColor3 = Color3.fromRGB(50, 40, 85)
+		end
+	end
+
+	if v6 then
+		func2(tbl1[arg1])
+		func(arg1, func2)
+	else
+		textLabel1.Text = "TAP"
+		textLabel1.TextColor3 = tbl7.cyan
+	end
+
+	local flag = false
+	local flag1 = false
+	local Position
+	local Position1
+	v4.InputBegan:Connect(function(input)
+		if
+			input.UserInputType == Enum.UserInputType.MouseButton1
+				or input.UserInputType == Enum.UserInputType.Touch
+		then
+			flag = true
+			flag1, Position = false, input.Position
+			Position1 = v4.Position
+		end
+	end)
+	v4.InputEnded:Connect(function(input)
+		if
+			input.UserInputType == Enum.UserInputType.MouseButton1
+				or input.UserInputType == Enum.UserInputType.Touch
+		then
+			if flag and not flag1 then
+				if v6 then
+					func1(arg1, not tbl1[arg1])
+				elseif arg1 == "Shoot" then
+					local v1 = func11()
+					if v1 ~= "Sheriff" and v1 ~= "Hero" then
+						func17("SHOOT", "Not sheriff/hero", "warn")
+					else
+						local v2 = func9()
+						if not v2 then
+							func17("SHOOT", "No murderer", "warn")
+						elseif func32(v2) then
+							func17("SHOOT", "Fired", "info")
+						else
+							func17("SHOOT", "Failed", "warn")
+						end
+					end
+				elseif arg1 == "KillAll" then
+					if _G.__FruitllyKillAll then
+						_G.__FruitllyKillAll()
+					end
+				elseif arg1 == "GrabGun" then
+					if _G.__FruitllyGrabGun then
+						_G.__FruitllyGrabGun(function(arg1, arg2)
+							if arg1 then
+								func17("GRAB GUN", "Got gun (" .. (arg2 or "?") .. ")", "info")
+							else
+								func17("GRAB GUN", arg2 or "Failed", "warn")
+							end
+						end)
+					end
+				end
+			end
+
+			flag = false
+			flag1 = false
+		end
+	end)
+	__FruitllyTrackConn1(
+		UserInputService.InputChanged:Connect(function(input)
+			if
+				flag
+					and not tbl1.FloatingLocked
+					and (input.UserInputType == Enum.UserInputType.MouseMovement
+						or input.UserInputType == Enum.UserInputType.Touch)
+			then
+				local v1 = input.Position - Position
+
+				if v1.Magnitude > 6 then
+					flag1 = true
+				end
+
+				if flag1 then
+					local new = UDim2.new
+					local Scale = Position1.X.Scale
+					local Offset = Position1.X.Offset
+					local X = v1.X
+					local Y = Position1.Y
+					v4.Position = new(Scale, Offset + X, Y.Scale, Position1.Y.Offset + v1.Y)
+					tbl14[arg1] = v4.Position
+				end
+			end
+		end)
+	)
+	tbl13[arg1] = v4
+end
+
+local function func37(arg1)
+	if tbl13[arg1] then
+		tbl14[arg1] = tbl13[arg1].Position
+		tbl13[arg1]:Destroy()
+		tbl13[arg1] = nil
+	end
+end
+
+local function func38()
+	if not tbl1.FloatingEnabled then
+		for k in pairs(tbl13) do
+			func37(k)
+		end
+		return
+	end
+
+	local tbl = {}
+
+	for k1, v1 in pairs(tbl1.EnabledFloating) do
+		if v1 then
+			tbl[k1] = true
+		end
+	end
+
+	for k2 in pairs(tbl13) do
+		if not tbl[k2] then
+			func37(k2)
+		end
+	end
+
+	for k3 in pairs(tbl) do
+		if not tbl13[k3] then
+			func36(k3)
+		end
+	end
+end
+
+func("FloatingEnabled", func38)
+local v23 = math.floor(70 * num)
+local v24 = math.floor(36 * num)
+local tbl16 = {Name = "MM2Reopen", Size = UDim2.new(0, v23, 0, v24)}
+tbl16.Position = UDim2.new(0.5, -v23 / 2, 0.5, -v24 / 2)
+tbl16.BackgroundColor3 = tbl7.pink
+tbl16.Active = true
+tbl16.ZIndex = 200
+local v25 = func12(tbl16)
+v25.Parent = fruitllyFloatingButtons
+func13(v25, 8)
+local uiGradient = Instance.new("UIGradient", v25)
+uiGradient.Color = ColorSequence.new(Color3.fromRGB(255, 100, 210), Color3.fromRGB(170, 60, 220))
+uiGradient.Rotation = 90
+local textLabel4 = Instance.new("TextLabel", v25)
+textLabel4.BackgroundTransparency = 1
+textLabel4.Size = UDim2.new(1, 0, 1, 0)
+textLabel4.Text = "MM2"
+textLabel4.Font = Enum.Font.GothamBlack
+textLabel4.TextSize = 14
+textLabel4.TextColor3 = tbl7.text
+textLabel4.ZIndex = 201
+local flag2 = false
+local flag3 = false
+local Position2
+local Position3
+v25.InputBegan:Connect(function(input)
+	if
+		input.UserInputType == Enum.UserInputType.MouseButton1
+			or input.UserInputType == Enum.UserInputType.Touch
+	then
+		flag2 = true
+		flag3 = false
+		Position2 = input.Position
+		Position3 = v25.Position
+	end
+end)
+v25.InputEnded:Connect(function(input)
+	if
+		input.UserInputType == Enum.UserInputType.MouseButton1
+			or input.UserInputType == Enum.UserInputType.Touch
+	then
+		if flag2 and not flag3 then
+			fruitllyMM2Utility.Enabled = not fruitllyMM2Utility.Enabled
+		end
+
+-- https://leakd.fr
+		flag3 = false
+		flag2 = false
+	end
+end)
+__FruitllyTrackConn1(
+	UserInputService.InputChanged:Connect(function(input)
+		if
+			flag2
+				and (input.UserInputType == Enum.UserInputType.MouseMovement
+					or input.UserInputType == Enum.UserInputType.Touch)
+		then
+			local v1 = input.Position - Position2
+
+			if v1.Magnitude > 6 then
+				flag3 = true
+			end
+
+			if flag3 then
+				local new = UDim2.new
+				local Scale = Position3.X.Scale
+				local X = v1.X
+				local Offset = Position3.X.Offset
+				local Y = Position3.Y
+				v25.Position = new(Scale, Offset + X, Y.Scale, Position3.Y.Offset + v1.Y)
+			end
+		end
+	end)
+)
+
+function _G.__OpenFloatingManager()
+	if fruitllyMM2Utility:FindFirstChild("FloatingManager") then
+		return
+	end
+
+	local floatingManagerBlocker = Instance.new("TextButton", fruitllyMM2Utility)
+	floatingManagerBlocker.Name = "FloatingManagerBlocker"
+	floatingManagerBlocker.Size = UDim2.new(1, 0, 1, 0)
+	floatingManagerBlocker.BackgroundTransparency = 0.5
+	floatingManagerBlocker.BackgroundColor3 = Color3.new(0, 0, 0)
+	floatingManagerBlocker.Text = ""
+	floatingManagerBlocker.AutoButtonColor = false
+	floatingManagerBlocker.ZIndex = 400
+	local v1 = func12(
+		{
+			Name = "FloatingManager",
+			Size = UDim2.new(0, 360, 0, 360),
+			Position = UDim2.new(0.5, -180, 0.5, -180),
+			BackgroundColor3 = tbl7.dark,
+			Active = true,
+			ZIndex = 401
+		}
+	)
+	v1.Parent = fruitllyMM2Utility
+	func13(v1, 12)
+	local v2 = func12(
+		{Size = UDim2.new(1, 0, 0, 40), BackgroundColor3 = tbl7.panel, Active = true, ZIndex = 402}
+	)
+	v2.Parent = v1
+	func13(v2, 12)
+	local textLabel = Instance.new("TextLabel", v2)
+	textLabel.BackgroundTransparency = 1
+	textLabel.Size = UDim2.new(1, -60, 1, 0)
+	textLabel.Position = UDim2.new(0, 14, 0, 0)
+	textLabel.Text = "FLOATING BUTTONS"
+	textLabel.Font = Enum.Font.GothamBlack
+	textLabel.TextSize = 13
+	textLabel.TextColor3 = tbl7.text
+	textLabel.TextXAlignment = Enum.TextXAlignment.Left
+	textLabel.ZIndex = 403
+	local textButton = Instance.new("TextButton", v2)
+	textButton.Size = UDim2.new(0, 30, 0, 30)
+	textButton.Position = UDim2.new(1, -38, 0.5, -15)
+	textButton.BackgroundColor3 = tbl7.red
+	textButton.Text = "X"
+	textButton.Font = Enum.Font.GothamBlack
+	textButton.TextSize = 15
+	textButton.TextColor3 = tbl7.text
+	textButton.AutoButtonColor = false
+	textButton.ZIndex = 403
+	func13(textButton, 5)
+	textButton.MouseButton1Click:Connect(function()
+		floatingManagerBlocker:Destroy()
+		v1:Destroy()
+	end)
+	local scrollingFrame = Instance.new("ScrollingFrame", v1)
+	scrollingFrame.Size = UDim2.new(1, -20, 1, -90)
+	scrollingFrame.Position = UDim2.new(0, 10, 0, 48)
+	scrollingFrame.BackgroundTransparency = 1
+	scrollingFrame.BorderSizePixel = 0
+	scrollingFrame.ScrollBarThickness = 4
+	scrollingFrame.ScrollBarImageColor3 = tbl7.border
+	scrollingFrame.CanvasSize = UDim2.new(0, 0, 0, 0)
+	scrollingFrame.ZIndex = 402
+	local uiListLayout = Instance.new("UIListLayout", scrollingFrame)
+	uiListLayout.Padding = UDim.new(0, 4)
+	local tbl = {}
+
+	for k in pairs(tbl1.EnabledFloating) do
+		tbl[k] = true
+	end
+
+	for _, v3 in ipairs(tbl3) do
+		local v4 = func12(
+			{Size = UDim2.new(1, -8, 0, 34), BackgroundColor3 = tbl7.panel, ZIndex = 403}
+		)
+		v4.Parent = scrollingFrame
+		func13(v4, 5)
+		local textButton1 = Instance.new("TextButton", v4)
+		textButton1.Size = UDim2.new(0, 18, 0, 18)
+		textButton1.Position = UDim2.new(0, 12, 0.5, -9)
+		textButton1.BackgroundColor3 = tbl[v3] and tbl7.pink or tbl7.slot
+		textButton1.Text = tbl[v3] and "X" or ""
+		textButton1.Font = Enum.Font.GothamBlack
+		textButton1.TextSize = 11
+		textButton1.TextColor3 = tbl7.text
+		textButton1.AutoButtonColor = false
+		textButton1.ZIndex = 404
+		func13(textButton1, 4)
+		local textLabel1 = Instance.new("TextLabel", v4)
+		textLabel1.BackgroundTransparency = 1
+		textLabel1.Size = UDim2.new(1, -50, 1, 0)
+		textLabel1.Position = UDim2.new(0, 40, 0, 0)
+		textLabel1.Text = tbl2[v3] or v3
+		textLabel1.Font = Enum.Font.GothamBold
+		textLabel1.TextSize = 12
+		textLabel1.TextColor3 = tbl7.text
+		textLabel1.TextXAlignment = Enum.TextXAlignment.Left
+		textLabel1.ZIndex = 404
+		textButton1.MouseButton1Click:Connect(function()
+			tbl[v3] = not tbl[v3]
+			textButton1.BackgroundColor3 = tbl[v3] and tbl7.pink or tbl7.slot
+			textButton1.Text = tbl[v3] and "X" or ""
+		end)
+	end
+
+	scrollingFrame.CanvasSize = UDim2.new(0, 0, 0, uiListLayout.AbsoluteContentSize.Y + 8)
+	local textButton2 = Instance.new("TextButton", v1)
+	textButton2.Size = UDim2.new(1, -40, 0, 32)
+	textButton2.Position = UDim2.new(0, 20, 1, -40)
+	textButton2.BackgroundColor3 = tbl7.pink
+	textButton2.Text = "APPLY"
+	textButton2.Font = Enum.Font.GothamBlack
+	textButton2.TextSize = 12
+	textButton2.TextColor3 = tbl7.text
+	textButton2.AutoButtonColor = false
+	textButton2.ZIndex = 403
+	func13(textButton2, 5)
+	local uiGradient = Instance.new("UIGradient", textButton2)
+	uiGradient.Color = ColorSequence.new(
+		Color3.fromRGB(255, 100, 210),
+		Color3.fromRGB(170, 60, 220)
+	)
+	uiGradient.Rotation = 90
+	textButton2.MouseButton1Click:Connect(function()
+		tbl1.EnabledFloating = {}
+
+		for k, v2 in pairs(tbl) do
+			if v2 then
+				tbl1.EnabledFloating[k] = true
+			end
+		end
+
+		func38()
+		func17("APPLIED", "Buttons updated", "info")
+		floatingManagerBlocker:Destroy()
+		v1:Destroy()
+	end)
+end
+
+local fruitllyFOVCircle = Instance.new("ScreenGui")
+fruitllyFOVCircle.Name = "FruitllyFOVCircle"
+fruitllyFOVCircle.ResetOnSpawn = false
+fruitllyFOVCircle.IgnoreGuiInset = true
+fruitllyFOVCircle.ZIndexBehavior = Enum.ZIndexBehavior.Sibling
+fruitllyFOVCircle.DisplayOrder = 2147483644
+fruitllyFOVCircle.Enabled = false
+fruitllyFOVCircle.Parent = LocalPlayer.PlayerGui
+local color = Color3.fromRGB(255, 80, 200)
+local fovRing = Instance.new("Frame")
+fovRing.Name = "FOVRing"
+fovRing.BackgroundTransparency = 1
+fovRing.BorderSizePixel = 0
+fovRing.AnchorPoint = Vector2.new(0.5, 0.5)
+fovRing.ZIndex = 10
+fovRing.Parent = fruitllyFOVCircle
+Instance.new("UICorner", fovRing).CornerRadius = UDim.new(1, 0)
+local uiStroke = Instance.new("UIStroke", fovRing)
+uiStroke.Color = color
+uiStroke.Thickness = 2
+uiStroke.Transparency = 0.3
+uiStroke.ApplyStrokeMode = Enum.ApplyStrokeMode.Border
+
+local function func39()
+	local CurrentCamera = Workspace.CurrentCamera
+
+	if not CurrentCamera then
+		return
+	end
+
+	if tbl1.SilentAimFOV <= 0 then
+		fovRing.Visible = false
+		return
+	end
+
+	fovRing.Visible = true
+	local MouseLock = LocalPlayer.PlayerScripts:FindFirstChild("MouseLock")
+	local v1, v2
+
+	if MouseLock and MouseLock:GetAttribute("Enabled") == true then
+		v1 = CurrentCamera.ViewportSize.X / 2
+		v2 = CurrentCamera.ViewportSize.Y / 2
+	else
+		local MouseLocation = UserInputService:GetMouseLocation()
+		v2 = MouseLocation.Y
+		v1 = MouseLocation.X
+	end
+
+	local v3 = tbl1.SilentAimFOV * 2
+	fovRing.Size = UDim2.new(0, v3, 0, v3)
+	fovRing.Position = UDim2.new(0, v1, 0, v2)
+end
+
+local v32
+
+local function func40()
+	if v32 then
+		v32:Disconnect()
+		v32 = nil
+	end
+
+	fruitllyFOVCircle.Enabled = true
+	func39()
+	v32 = __FruitllyTrackConn1(
+		RunService.RenderStepped:Connect(function()
+			if not tbl1.SilentAim then
+				return
+			end
+			func39()
+		end)
+	)
+end
+
+local function func41()
+	if v32 then
+		v32:Disconnect()
+		v32 = nil
+	end
+	fruitllyFOVCircle.Enabled = false
+end
+
+func(
+	"SilentAim",
+	function(arg1)
+		if arg1 then
+			if tbl1.ShowSilentAimFOV then
+				func40()
+			end
+			func17("SILENT AIM", "ON — shots redirect to murderer", "info")
+		else
+			func41()
+			func17("SILENT AIM", "Disabled", "warn")
+		end
+	end
+)
+func(
+	"ShowSilentAimFOV",
+	function(arg1)
+		if tbl1.SilentAim then
+			if arg1 then
+				func40()
+			else
+				func41()
+			end
+		end
+		func17("FOV CIRCLE", arg1 and "Visible" or "Hidden", arg1 and "info" or "warn")
+	end
+)
+func(
+	"SilentAimFOV",
+	function()
+		if tbl1.SilentAim and tbl1.ShowSilentAimFOV then
+			func39()
+		end
+	end
+)
+getgenv().__FruitllyFPDH = getgenv().__FruitllyFPDH or Workspace.FallenPartsDestroyHeight
+getgenv().__FruitllyOldPos = nil
+local tbl17 = {}
+
+local function __FruitllySkidFling(player, arg2)
+	local Character = LocalPlayer.Character
+	local v1 = Character and Character:FindFirstChildOfClass("Humanoid")
+	local v2 = v1 and v1.RootPart
+	local Character1 = player.Character
+
+	if not Character1 then
+		return
+	end
+
+	local Humanoid = Character1:FindFirstChildOfClass("Humanoid")
+	local v3 = Humanoid and Humanoid.RootPart
+	local Head = Character1:FindFirstChild("Head")
+	local Accessory = Character1:FindFirstChildOfClass("Accessory")
+	local v4 = Accessory and Accessory:FindFirstChild("Handle")
+
+	if not (Character and v1 and v2) then
+		return
+	end
+
+	if v2.Velocity.Magnitude < 50 then
+		getgenv().__FruitllyOldPos = v2.CFrame
+	end
+
+	if Humanoid and Humanoid.Sit then
+		return
+	end
+
+	if Head then
+		Workspace.CurrentCamera.CameraSubject = Head
+	elseif v4 then
+		Workspace.CurrentCamera.CameraSubject = v4
+	elseif Humanoid then
+		Workspace.CurrentCamera.CameraSubject = Humanoid
+	end
+
+	if not Character1:FindFirstChildWhichIsA("BasePart") then
+		return
+	end
+
+	local function func(arg1, arg2, arg3)
+		v2.CFrame = CFrame.new(arg1.Position) * arg2 * arg3
+		pcall(function()
+			Character:SetPrimaryPartCFrame(CFrame.new(arg1.Position) * arg2 * arg3)
+		end)
+		v2.Velocity = Vector3.new(90000000, 900000000, 90000000)
+		v2.RotVelocity = Vector3.new(900000000, 900000000, 900000000)
+	end
+
+	local function func1(arg1)
+		local v1 = tick()
+		local num = 0
+
+		repeat
+			if v2 and Humanoid then
+				if arg1.Velocity.Magnitude < 50 then
+					num = num + 100
+					local cFrame = CFrame.new(0, 1.5, 0)
+					local v3 = Humanoid.MoveDirection * arg1.Velocity.Magnitude / 1.25
+					func(arg1, cFrame + v3, CFrame.Angles(math.rad(num), 0, 0))
+					task.wait()
+					local cFrame1 = CFrame.new(0, -1.5, 0)
+					local v4 = Humanoid.MoveDirection * arg1.Velocity.Magnitude / 1.25
+					func(arg1, cFrame1 + v4, CFrame.Angles(math.rad(num), 0, 0))
+					task.wait()
+					local cFrame2 = CFrame.new(0, 1.5, 0)
+					local v5 = Humanoid.MoveDirection * arg1.Velocity.Magnitude / 1.25
+					func(arg1, cFrame2 + v5, CFrame.Angles(math.rad(num), 0, 0))
+					task.wait()
+					func(
+						arg1,
+						CFrame.new(0, -1.5, 0)
+							+ Humanoid.MoveDirection * arg1.Velocity.Magnitude / 1.25,
+						CFrame.Angles(math.rad(num), 0, 0)
+					)
+					task.wait()
+					func(
+						arg1,
+						CFrame.new(0, 1.5, 0) + Humanoid.MoveDirection,
+						CFrame.Angles(math.rad(num), 0, 0)
+					)
+					task.wait()
+					local cFrame3 = CFrame.new(0, -1.5, 0)
+					local MoveDirection = Humanoid.MoveDirection
+					func(arg1, cFrame3 + MoveDirection, CFrame.Angles(math.rad(num), 0, 0))
+					task.wait()
+				else
+					func(
+						arg1,
+						CFrame.new(0, 1.5, Humanoid.WalkSpeed),
+						CFrame.Angles(5156.620156177409, 0, 0)
+					)
+					task.wait()
+					func(arg1, CFrame.new(0, -1.5, -Humanoid.WalkSpeed), CFrame.Angles(0, 0, 0))
+					task.wait()
+					func(
+						arg1,
+						CFrame.new(0, 1.5, Humanoid.WalkSpeed),
+						CFrame.Angles(5156.620156177409, 0, 0)
+					)
+					task.wait()
+					func(arg1, CFrame.new(0, -1.5, 0), CFrame.Angles(5156.620156177409, 0, 0))
+					task.wait()
+					func(arg1, CFrame.new(0, -1.5, 0), CFrame.Angles(0, 0, 0))
+					task.wait()
+					func(arg1, CFrame.new(0, -1.5, 0), CFrame.Angles(5156.620156177409, 0, 0))
+					task.wait()
+					func(arg1, CFrame.new(0, -1.5, 0), CFrame.Angles(0, 0, 0))
+					task.wait()
+				end
+			end
+		until v1 + 2 < tick() or not tbl17[arg2]
+	end
+
+	Workspace.FallenPartsDestroyHeight = (0/0)
+	local bodyVelocity = Instance.new("BodyVelocity")
+	bodyVelocity.Parent = v2
+	bodyVelocity.Velocity = Vector3.new(0, 0, 0)
+	bodyVelocity.MaxForce = Vector3.new(9000000000, 9000000000, 9000000000)
+	v1:SetStateEnabled(Enum.HumanoidStateType.Seated, false)
+
+	if v3 then
+		func1(v3)
+	elseif Head then
+		func1(Head)
+	elseif v4 then
+		func1(v4)
+	end
+
+	bodyVelocity:Destroy()
+	v1:SetStateEnabled(Enum.HumanoidStateType.Seated, true)
+	Workspace.CurrentCamera.CameraSubject = v1
+
+	if getgenv().__FruitllyOldPos then
+		local num = 0
+
+		repeat
+			num = num + 1
+			v2.CFrame = getgenv().__FruitllyOldPos * CFrame.new(0, 0.5, 0)
+			pcall(function()
+				Character:SetPrimaryPartCFrame(getgenv().__FruitllyOldPos * CFrame.new(0, 0.5, 0))
+			end)
+			v1:ChangeState("GettingUp")
+
+			for _, child in ipairs(Character:GetChildren()) do
+				if child:IsA("BasePart") then
+					child.Velocity = Vector3.new()
+					child.RotVelocity = Vector3.new()
+				end
+			end
+
+			task.wait()
+		until (v2.Position - getgenv().__FruitllyOldPos.p).Magnitude < 25 or num > 100
+
+		Workspace.FallenPartsDestroyHeight = getgenv().__FruitllyFPDH
+	end
+end
+
+local function func42(arg1, arg2)
+	tbl17[arg1] = true
+	task.spawn(function()
+		while tbl1[arg1] and tbl17[arg1] do
+			local v1 = arg2()
+			if v1 and v1 ~= LocalPlayer and func5(v1) then
+				__FruitllySkidFling(v1, arg1)
+				task.wait(0.1)
+			else
+				task.wait(0.5)
+			end
+		end
+		tbl17[arg1] = false
+	end)
+end
+
+local function func43(arg1)
+	tbl17[arg1] = false
+end
+
+func(
+	"FlingMurderer",
+	function(arg1)
+		if arg1 then
+			local v1 = func9()
+
+			if v1 then
+				func17("FLING", "Murderer: " .. v1.Name, "info")
+			else
+				func17("FLING", "Waiting", "warn")
+			end
+
+			func42("FlingMurderer", func9)
+		else
+			func43("FlingMurderer")
+			func17("FLING", "Murderer OFF", "info")
+		end
+	end
+)
+func(
+	"FlingSheriff",
+	function(arg1)
+		if arg1 then
+			local v1 = func10()
+
+			if v1 then
+				func17("FLING", "Sheriff: " .. v1.Name, "info")
+			else
+				func17("FLING", "Waiting", "warn")
+			end
+
+			func42("FlingSheriff", func10)
+		else
+			func43("FlingSheriff")
+			func17("FLING", "Sheriff OFF", "info")
+		end
+	end
+)
+func(
+	"FlingSelected",
+	function(arg1)
+		if arg1 then
+			local v1 = func28()
+			func17("FLING", v1 and v1.Name or "no target", "info")
+			func42("FlingSelected", func28)
+		else
+			func43("FlingSelected")
+			func17("FLING", "Selected OFF", "info")
+		end
+	end
+)
+_G.__FruitllySkidFling = __FruitllySkidFling
+_G.__FruitllyFlingActive = tbl17
+local v33
+local v34
+local v35
+local num2 = 0
+
+local function func44(character)
+	if not character then
+		return
+	end
+
+	task.wait(0.3)
+	local Humanoid = character:FindFirstChildOfClass("Humanoid")
+
+	if Humanoid then
+		pcall(function()
+			Humanoid:SetStateEnabled(Enum.HumanoidStateType.Seated, false)
+		end)
+	end
+
+	local HumanoidRootPart = character:FindFirstChild("HumanoidRootPart")
+
+	if HumanoidRootPart then
+		pcall(function()
+			HumanoidRootPart.Anchored = false
+		end)
+	end
+
+	if v34 then
+		v34:Disconnect()
+	end
+
+	if Humanoid then
+		v34 = __FruitllyTrackConn1(
+			Humanoid:GetPropertyChangedSignal("Sit")
+				:Connect(function()
+					if not tbl1.AntiFling then
+						return
+					end
+					if Humanoid.Sit then
+						Humanoid.Sit = false
+					end
+				end)
+		)
+	end
+end
+
+func(
+	"AntiFling",
+	function(arg1)
+		if v33 then
+			v33:Disconnect()
+			v33 = nil
+		end
+
+		if v35 then
+			v35:Disconnect()
+			v35 = nil
+		end
+
+		if v34 then
+			v34:Disconnect()
+			v34 = nil
+		end
+
+		if arg1 then
+			func17("ANTI FLING", "Enabled (collision)", "info")
+			local v1 = func3(LocalPlayer)
+
+			if v1 then
+				pcall(function()
+					v1.Anchored = false
+				end)
+			end
+
+			if
+				Workspace.FallenPartsDestroyHeight ~= Workspace.FallenPartsDestroyHeight
+					or math.abs(Workspace.FallenPartsDestroyHeight) > 10000
+			then
+				pcall(function()
+					Workspace.FallenPartsDestroyHeight = -500
+				end)
+			end
+
+			if LocalPlayer.Character then
+				func44(LocalPlayer.Character)
+			end
+
+			v35 = __FruitllyTrackConn1(LocalPlayer.CharacterAdded:Connect(func44))
+			v33 = __FruitllyTrackConn1(
+				RunService.Heartbeat:Connect(function(deltaTime)
+					if not tbl1.AntiFling then
+						return
+					end
+
+					num2 = num2 + deltaTime
+
+					if num2 < 0.1 then
+						return
+					end
+
+					num2 = 0
+					local Character = LocalPlayer.Character
+
+					if not Character then
+						return
+					end
+
+					for _, descendant in ipairs(Workspace:GetDescendants()) do
+						if
+							descendant:IsA("BasePart")
+								and not descendant.Anchored
+								and not descendant:IsDescendantOf(Character)
+						then
+							local AssemblyAngularVelocity = descendant.AssemblyAngularVelocity
+							if
+								descendant.AssemblyLinearVelocity.Magnitude > 3
+									or AssemblyAngularVelocity.Magnitude > 3
+							then
+								pcall(function()
+									descendant.CanCollide = false
+								end)
+							end
+						end
+					end
+				end)
+			)
+		else
+			func17("ANTI FLING", "Disabled", "info")
+			local v2 = func4(LocalPlayer)
+
+			if v2 then
+				pcall(function()
+					v2:SetStateEnabled(Enum.HumanoidStateType.Seated, true)
+				end)
+			end
+		end
+	end
+)
+local v36
+func(
+	"KnifeAura",
+	function(arg1)
+		if v36 then
+			v36:Disconnect()
+			v36 = nil
+		end
+		if arg1 then
+			if not func7() then
+				func17("KNIFE AURA", "Lobby - wait for round", "warn")
+				func1("KnifeAura", false)
+				return
+			end
+
+			if func11() ~= "Murderer" then
+				func17("KNIFE AURA", "Only as Murderer", "warn")
+				func1("KnifeAura", false)
+				return
+			end
+
+			func17("KNIFE AURA", "Radius " .. tbl1.KnifeRadius, "info")
+			local num = 0
+			v36 = __FruitllyTrackConn1(
+				RunService.Heartbeat:Connect(function(deltaTime)
+					if not tbl1.KnifeAura then
+						return
+					end
+
+					num = num + deltaTime
+
+					if num < 0.1 then
+						return
+					end
+
+					num = 0
+
+					if not func7() then
+						func1("KnifeAura", false)
+						return
+					end
+
+					if func11() ~= "Murderer" then
+						func1("KnifeAura", false)
+						return
+					end
+
+					local v1 = func3(LocalPlayer)
+
+					if not v1 then
+						return
+					end
+
+					for _, player in ipairs(Players:GetPlayers()) do
+						if player ~= LocalPlayer and func5(player) then
+							local v2 = func3(player)
+							if v2 and (v2.Position - v1.Position).Magnitude <= tbl1.KnifeRadius then
+								func35(player)
+							end
+						end
+					end
+				end)
+			)
+		else
+			func17("KNIFE AURA", "Disabled", "info")
+		end
+	end
+)
+local v37
+func(
+	"SpeedGlitch",
+	function(arg1)
+		if v37 then
+			v37:Disconnect()
+			v37 = nil
+		end
+		if arg1 then
+			func17("SPEED", "Enabled", "info")
+			local num = 0
+			v37 = __FruitllyTrackConn1(
+				RunService.Heartbeat:Connect(function(deltaTime)
+					if not tbl1.SpeedGlitch then
+						return
+					end
+
+					if tbl1.AutoFarm then
+						return
+					end
+
+					num = num + deltaTime
+
+					if num < 0.2 then
+						return
+					end
+
+					num = 0
+					local v1 = func4(LocalPlayer)
+
+					if v1 and v1.WalkSpeed ~= 32 then
+						v1.WalkSpeed = 32
+					end
+				end)
+			)
+		else
+			local v1 = func4(LocalPlayer)
+
+			if v1 then
+				v1.WalkSpeed = tbl1.WalkSpeed
+			end
+
+			func17("SPEED", "Disabled", "info")
+		end
+	end
+)
+local v38
+func(
+	"AntiAFK",
+	function(arg1)
+		if v38 then
+			v38:Disconnect()
+			v38 = nil
+		end
+		if arg1 then
+			func17("ANTI-AFK", "Enabled", "info")
+			v38 = __FruitllyTrackConn1(
+				LocalPlayer.Idled:Connect(function()
+					pcall(function()
+						VirtualUser:CaptureController()
+						VirtualUser:ClickButton2(Vector2.new())
+					end)
+				end)
+			)
+		else
+			func17("ANTI-AFK", "Disabled", "info")
+		end
+	end
+)
+local v39
+local flag4 = false
+func(
+	"AutoGrabGun",
+	function(arg1)
+		if v39 then
+			v39:Disconnect()
+			v39 = nil
+		end
+		if arg1 then
+			func17("AUTO GRAB", "Monitoring", "info")
+			v39 = __FruitllyTrackConn1(
+				Workspace.DescendantAdded:Connect(function(descendant)
+					if not tbl1.AutoGrabGun then
+						return
+					end
+
+					if flag4 then
+						return
+					end
+
+					if not func5(LocalPlayer) then
+						return
+					end
+
+					if not descendant:IsA("BasePart") or descendant.Name ~= "GunDrop" then
+						return
+					end
+
+					_G.__FruitllySetCachedGunDrop(descendant)
+					flag4 = true
+					task.wait(0.05)
+					__FruitllyGrabGun(function(arg1, arg2)
+						flag4 = false
+						if arg1 then
+							func17("AUTO GRAB", "Got gun (" .. (arg2 or "?") .. ")", "info")
+						else
+							func17("AUTO GRAB", arg2 or "Failed", "warn")
+						end
+					end)
+				end)
+			)
+			task.spawn(function()
+				task.wait(0.2)
+
+				if not tbl1.AutoGrabGun then
+					return
+				end
+
+				if not func5(LocalPlayer) then
+					return
+				end
+
+				local v1 = _G.__FruitllyCachedGunDrop()
+
+				if v1 and v1.Parent then
+					if flag4 then
+						return
+					end
+
+					flag4 = true
+					__FruitllyGrabGun(function(arg1, arg2)
+						flag4 = false
+						if arg1 then
+							func17("AUTO GRAB", "Got gun (" .. (arg2 or "?") .. ")", "info")
+						else
+							func17("AUTO GRAB", arg2 or "Failed", "warn")
+						end
+					end)
+				end
+			end)
+		else
+			func17("AUTO GRAB", "Disabled", "info")
+		end
+	end
+)
+local v40
+func(
+	"AutoShoot",
+	function(arg1)
+		if v40 then
+			v40:Disconnect()
+			v40 = nil
+		end
+		if arg1 then
+			func17("AUTO SHOOT", "Enabled", "info")
+			local num = 0
+			v40 = __FruitllyTrackConn1(
+				RunService.Heartbeat:Connect(function()
+					if not tbl1.AutoShoot then
+						return
+					end
+
+					local v1 = func11()
+
+					if v1 ~= "Sheriff" and v1 ~= "Hero" then
+						return
+					end
+
+					if tick() - num < 0.5 then
+						return
+					end
+
+					local v2 = func9()
+
+					if not v2 or not func5(v2) then
+						return
+					end
+
+					if func32(v2) then
+						num = tick()
+					end
+				end)
+			)
+		else
+			func17("AUTO SHOOT", "Disabled", "info")
+		end
+	end
+)
+local v41
+local v42
+
+local function func45()
+	local v1 = func11()
+	local Mouse = LocalPlayer:GetMouse()
+	local playerRef
+	local magnitude
+	local CurrentCamera = Workspace.CurrentCamera
+
+	for _, player in ipairs(Players:GetPlayers()) do
+		if player ~= LocalPlayer and func5(player) then
+			local v2 = func8(player)
+			local flag
+
+			if v1 == "Murderer" then
+				flag = true
+			else
+				flag = v2 == "Murderer"
+			end
+
+			if flag then
+				local v3 = func3(player)
+				if v3 then
+					local v4, v5 = CurrentCamera:WorldToScreenPoint(v3.Position)
+					if v5 then
+						local Magnitude =
+							(Vector2.new(Mouse.X, Mouse.Y) - Vector2.new(v4.X, v4.Y)).Magnitude
+						if not magnitude or Magnitude < magnitude then
+							magnitude = Magnitude
+							playerRef = player
+						end
+					end
+				end
+			end
+		end
+	end
+
+	return playerRef
+end
+
+func(
+	"Camlock",
+	function(arg1)
+		if v41 then
+			v41:Disconnect()
+			v41 = nil
+		end
+		if arg1 then
+			if not func7() then
+				func17("CAMLOCK", "Lobby - wait for round", "warn")
+				func1("Camlock", false)
+				return
+			end
+
+			local v1 = func11()
+			v42 = func45()
+
+			if not v42 then
+				func17(
+					"CAMLOCK",
+					v1 == "Murderer" and "No target" or "Murderer not visible",
+					"warn"
+				)
+				func1("Camlock", false)
+				return
+			end
+
+			func17("CAMLOCK", v42.Name, "info")
+			local v3
+			local v2 = tick()
+			local v4
+			v41 = __FruitllyTrackConn1(
+				RunService.RenderStepped:Connect(function(deltaTime)
+					if not tbl1.Camlock then
+						return
+					end
+
+					if not func7() then
+						func1("Camlock", false)
+						v42 = nil
+						return
+					end
+
+					if not v42 or not func5(v42) then
+						func1("Camlock", false)
+						v42 = nil
+						return
+					end
+
+					local v1 = func11()
+					local v5 = func8(v42)
+
+					if v1 ~= "Murderer" and v5 ~= "Murderer" then
+						func1("Camlock", false)
+						v42 = nil
+						func17("CAMLOCK", "Target no longer valid", "warn")
+						return
+					end
+
+					local v6 = func3(v42)
+					local CurrentCamera = Workspace.CurrentCamera
+
+					if not v6 or not CurrentCamera then
+						return
+					end
+
+					local v7 = v6.Position + Vector3.new(0, 0, 0)
+					local v8 = v7
+
+					if v3 then
+						local v9 = tick() - v2
+						if v9 > 0 then
+							v8 =
+								v7
+									+ ((v7 - v3) / v9 + (v6.AssemblyLinearVelocity or v6.Velocity))
+										* 0.5
+										* 0.12
+						end
+					end
+
+					v3 = v7
+					v2 = tick()
+
+					if v4 then
+						v4 = v4:Lerp(v8, 1 - 0.35 ^ (deltaTime * 60))
+					else
+						v4 = v8
+					end
+
+					CurrentCamera.CFrame = CFrame.new(CurrentCamera.CFrame.Position, v4)
+				end)
+			)
+		else
+			v42 = nil
+			func17("CAMLOCK", "Disabled", "info")
+		end
+	end
+)
+local tbl18 = {}
+local v43
+
+local function func46(arg1)
+	local v1 = tbl18[arg1]
+
+	if not v1 then
+		return
+	end
+
+	if v1.highlight then
+		v1.highlight:Destroy()
+	end
+
+	if v1.billboard then
+		v1.billboard:Destroy()
+	end
+
+	tbl18[arg1] = nil
+end
+
+local function func47(arg1)
+	local v1 = func8(arg1)
+
+	if v1 == "Murderer" then
+		return tbl7.red
+	end
+
+	if v1 == "Sheriff" then
+		return tbl7.cyan
+	end
+
+	return tbl7.green
+end
+
+local function func48(player)
+	if player == LocalPlayer then
+		return
+	end
+
+	local Character = player.Character
+
+	if not Character then
+		return
+	end
+
+	local HumanoidRootPart = Character:FindFirstChild("HumanoidRootPart")
+
+	if not HumanoidRootPart then
+		return
+	end
+
+	func46(player)
+	local v1 = func47(player)
+	local highlight = Instance.new("Highlight")
+	highlight.Adornee = Character
+	highlight.FillColor = v1
+	highlight.OutlineColor = v1
+	highlight.FillTransparency = 0.6
+	highlight.OutlineTransparency = 0
+	highlight.Parent = Character
+	local billboardGui = Instance.new("BillboardGui")
+	billboardGui.Adornee = HumanoidRootPart
+	billboardGui.Size = UDim2.new(0, 200, 0, 40)
+	billboardGui.StudsOffset = Vector3.new(0, 3, 0)
+	billboardGui.AlwaysOnTop = true
+	billboardGui.Parent = Character
+	local textLabel = Instance.new("TextLabel", billboardGui)
+	textLabel.BackgroundTransparency = 1
+	textLabel.Size = UDim2.new(1, 0, 0, 18)
+	textLabel.Text = player.Name
+	textLabel.Font = Enum.Font.GothamBold
+	textLabel.TextSize = 14
+	textLabel.TextColor3 = v1
+	textLabel.TextStrokeTransparency = 0.5
+	local textLabel1 = Instance.new("TextLabel", billboardGui)
+	textLabel1.BackgroundTransparency = 1
+	textLabel1.Size = UDim2.new(1, 0, 0, 16)
+	textLabel1.Position = UDim2.new(0, 0, 0, 18)
+	textLabel1.Text = ""
+	textLabel1.Font = Enum.Font.Gotham
+	textLabel1.TextSize = 11
+	textLabel1.TextColor3 = tbl7.text
+	textLabel1.TextStrokeTransparency = 0.5
+
+	tbl18[player] = {
+		highlight = highlight,
+		billboard = billboardGui,
+		nameLabel = textLabel,
+		subLabel = textLabel1,
+		color = v1
+	}
+end
+
+local function func49()
+	for _, player in ipairs(Players:GetPlayers()) do
+		if player ~= LocalPlayer then
+			if tbl1.ESP then
+				func48(player)
+			else
+				func46(player)
+			end
+		end
+	end
+end
+
+local function func50()
+	if v43 then
+		if v43.highlight then
+			v43.highlight:Destroy()
+		end
+
+		if v43.billboard then
+			v43.billboard:Destroy()
+		end
+
+		v43 = nil
+	end
+end
+
+local function func51(adornee)
+	func50()
+	local highlight = Instance.new("Highlight")
+	highlight.Adornee = adornee
+	highlight.FillColor = tbl7.yellow
+	highlight.OutlineColor = tbl7.yellow
+	highlight.FillTransparency = 0.4
+	highlight.OutlineTransparency = 0
+	highlight.Parent = adornee
+	local billboardGui = Instance.new("BillboardGui")
+	billboardGui.Adornee = adornee
+	billboardGui.Size = UDim2.new(0, 100, 0, 30)
+	billboardGui.StudsOffset = Vector3.new(0, 3, 0)
+	billboardGui.AlwaysOnTop = true
+	billboardGui.Parent = adornee
+	local textLabel = Instance.new("TextLabel", billboardGui)
+	textLabel.BackgroundTransparency = 1
+	textLabel.Size = UDim2.new(1, 0, 1, 0)
+	textLabel.Text = "GUN"
+	textLabel.Font = Enum.Font.GothamBlack
+	textLabel.TextSize = 16
+	textLabel.TextColor3 = tbl7.yellow
+	textLabel.TextStrokeTransparency = 0.3
+	v43 = {highlight = highlight, billboard = billboardGui, part = adornee}
+end
+
+local function func52()
+	if tbl1.ESP then
+		local v1 = func3(LocalPlayer)
+		for k, v2 in pairs(tbl18) do
+			if not v2 or not k.Character or not func5(k) then
+				func46(k)
+			else
+				local v3 = func47(k)
+
+				if v2.color ~= v3 then
+					v2.highlight.FillColor = v3
+					v2.highlight.OutlineColor = v3
+					v2.nameLabel.TextColor3 = v3
+					v2.color = v3
+				end
+
+				v2.nameLabel.Text = tbl1.ESPNames and k.Name or ""
+				local tbl = {}
+
+				if tbl1.ESPDistance and v1 then
+					local v4 = func3(k)
+					if v4 then
+						table.insert(
+							tbl,
+							string.format("%dm", (v4.Position - v1.Position).Magnitude)
+						)
+					end
+				end
+
+				v2.subLabel.Text = table.concat(tbl, " • ")
+			end
+		end
+	end
+	if tbl1.GunESP then
+		if v43 and v43.part and not v43.part.Parent then
+			func50()
+		end
+
+		local v5 = _G.__FruitllyCachedGunDrop()
+
+		if v5 and not v5.Parent then
+			_G.__FruitllySetCachedGunDrop(nil)
+			v5 = nil
+		end
+
+		if not v43 and v5 then
+			func51(v5)
+		end
+	else
+		func50()
+	end
+end
+
+local num3 = 0
+__FruitllyTrackConn1(
+	RunService.Heartbeat:Connect(function(deltaTime)
+		num3 = num3 + deltaTime
+
+		if num3 < 0.1 then
+			return
+		end
+
+		num3 = 0
+
+		if not tbl1.ESP and not tbl1.GunESP then
+			return
+		end
+
+		func52()
+	end)
+)
+__FruitllyTrackConn1(
+	Workspace.DescendantAdded:Connect(function(descendant)
+		if descendant:IsA("BasePart") and descendant.Name == "GunDrop" then
+			_G.__FruitllySetCachedGunDrop(descendant)
+		end
+	end)
+)
+func(
+	"ESP",
+	function(arg1)
+		func49()
+		func17("ESP", arg1 and "Enabled" or "Disabled", "info")
+	end
+)
+func(
+	"GunESP",
+	function(arg1)
+		if not arg1 then
+			func50()
+		end
+		func17("GUN ESP", arg1 and "Enabled" or "Disabled", "info")
+	end
+)
+__FruitllyTrackConn1(
+	Players.PlayerAdded:Connect(function(player)
+		__FruitllyTrackConn1(
+			player.CharacterAdded:Connect(function()
+				task.wait(0.5)
+				if tbl1.ESP then
+					func48(player)
+				end
+			end)
+		)
+	end)
+)
+__FruitllyTrackConn1(
+	Players.PlayerRemoving:Connect(function(player)
+		func46(player)
+	end)
+)
+
+for _, player in ipairs(Players:GetPlayers()) do
+	if player ~= LocalPlayer then
+		__FruitllyTrackConn1(
+			player.CharacterAdded:Connect(function()
+				task.wait(0.5)
+				if tbl1.ESP then
+					func48(player)
+				end
+			end)
+		)
+	end
+end
+
+local Character = LocalPlayer.Character
+local v26 = Character and Character:FindFirstChildOfClass("Humanoid")
+
+if v26 then
+	v26:Move(Vector3.zero, false)
+end
+
+local flag5 = false
+local num4 = 0
+local v44
+local v27 = setmetatable({}, {__mode = "k"})
+local flag6 = false
+local num5 = 0
+
+local function func53()
+	local PlayerGui = LocalPlayer:FindFirstChild("PlayerGui")
+
+	for _, v1 in
+		ipairs(
+			{"MainGUI", "Game", "CoinBags", "Container", "Candy", "CurrencyFrame", "Icon", "Coins"}
+		)
+	do
+		local v2 = PlayerGui and PlayerGui:FindFirstChild(v1)
+		PlayerGui = v2
+
+		if not v2 then
+			return nil
+		end
+	end
+
+	if
+		not (PlayerGui:IsA("TextLabel") or PlayerGui:IsA("TextButton") or PlayerGui:IsA("TextBox"))
+	then
+		return nil
+	end
+
+	local playerGui = PlayerGui
+
+	while playerGui and playerGui ~= LocalPlayer do
+		if playerGui:IsA("GuiObject") and not playerGui.Visible then
+			return nil
+		end
+
+		if playerGui:IsA("ScreenGui") and not playerGui.Enabled then
+			return nil
+		end
+
+		playerGui = playerGui.Parent
+	end
+
+	local v3 = PlayerGui.Text:gsub("<[^>]->", ""):match("^%s*(%d+)%s*$")
+	local v4 = v3 and tonumber(v3)
+
+	if v4 and v4 >= 0 and v4 <= 50 then
+		return v4
+	end
+
+	return nil
+end
+
+local v28 = setmetatable({}, {__mode = "k"})
+
+local function func54(arg1)
+	if arg1 then
+		for k, v1 in pairs(v28) do
+			if k.Parent and not tbl1.Noclip then
+				k.CanCollide = v1
+			end
+			v28[k] = nil
+		end
+		return
+	end
+
+	local Character = LocalPlayer.Character
+
+	if not Character then
+		return
+	end
+
+	for _, descendant in ipairs(Character:GetDescendants()) do
+		if descendant:IsA("BasePart") then
+			if v28[descendant] == nil then
+				v28[descendant] = descendant.CanCollide
+			end
+			descendant.CanCollide = false
+		end
+	end
+end
+
+local function func55()
+	local v1 = func3(LocalPlayer)
+
+	if not v1 or not func5(LocalPlayer) then
+		return
+	end
+
+	v1.AssemblyLinearVelocity = Vector3.zero
+	v1.AssemblyAngularVelocity = Vector3.zero
+	func54(false)
+end
+
+__FruitllyTrackConn1(
+	RunService.Heartbeat:Connect(function()
+		if not flag or not tbl1.AutoFarm or not flag5 or not flag6 then
+			return
+		end
+		func55()
+	end)
+)
+local __FruitllySessionKill = getgenv().__FruitllySessionKill
+
+getgenv().__FruitllySessionKill = function()
+	flag6 = false
+
+	if v44 then
+		v44:Cancel()
+		v44 = nil
+	end
+
+	func54(true)
+
+	if __FruitllySessionKill then
+		__FruitllySessionKill()
+	end
+end
+
+local function func56(arg1)
+	if not arg1 or not arg1:IsDescendantOf(Workspace) then
+		return nil
+	end
+
+	if arg1:GetAttribute("Collected") == true or arg1:GetAttribute("Disabled") == true then
+		return nil
+	end
+
+	local function func(arg1)
+		return
+			arg1
+				and arg1:IsA("BasePart")
+				and arg1.Transparency < 0.9
+				and arg1.LocalTransparencyModifier < 0.9
+	end
+
+	local CoinVisual = arg1:FindFirstChild("CoinVisual", true)
+
+	if CoinVisual then
+		local MainCoin = CoinVisual:FindFirstChild("MainCoin", true)
+
+		if MainCoin then
+			return func(MainCoin) and MainCoin or nil
+		end
+
+		if func(CoinVisual) then
+			return CoinVisual
+		end
+
+		for _, descendant in ipairs(CoinVisual:GetDescendants()) do
+			if func(descendant) then
+				return descendant
+			end
+		end
+
+		return nil
+	end
+
+	local MainCoin1 = arg1:FindFirstChild("MainCoin", true)
+
+	if MainCoin1 then
+		return func(MainCoin1) and MainCoin1 or nil
+	end
+
+	if func(arg1) then
+		return arg1
+	end
+
+	if arg1:IsA("Model") then
+		if func(arg1.PrimaryPart) then
+			return arg1.PrimaryPart
+		end
+		for _, descendant1 in ipairs(arg1:GetDescendants()) do
+			if func(descendant1) then
+				return descendant1
+			end
+		end
+	end
+
+	return nil
+end
+
+local function func57()
+	local tbl = {}
+	local tbl1 = {}
+
+	for _, descendant in ipairs(Workspace:GetDescendants()) do
+		local v1 = descendant.Name:lower()
+		if
+			(v1 == "coin_server" or v1 == "coin" or v1 == "coins")
+				and (descendant:IsA("BasePart") or descendant:IsA("Model"))
+				and not (LocalPlayer.Character and descendant:IsDescendantOf(LocalPlayer.Character))
+		then
+			local flag = false
+
+			if descendant:IsA("Model") then
+				for _, descendant1 in ipairs(descendant:GetDescendants()) do
+					local v2 = descendant1.Name:lower()
+					if
+						(v2 == "coin_server" or v2 == "coin")
+							and (descendant1:IsA("BasePart") or descendant1:IsA("Model"))
+					then
+						flag = true
+						break
+					end
+				end
+			end
+
+			local descendantRef = descendant
+
+			if not flag then
+				local Parent = descendant.Parent
+
+				while Parent and Parent ~= Workspace do
+					if Parent.Name:lower() == "coin_server" then
+						descendantRef = Parent
+						break
+					end
+					Parent = Parent.Parent
+				end
+
+				if not tbl1[descendantRef] then
+					tbl1[descendantRef] = true
+					table.insert(tbl, descendantRef)
+				end
+			end
+		end
+	end
+
+	return tbl
+end
+
+local function func58(player)
+	local str
+
+	if CurrentRoundClient and CurrentRoundClient.PlayerData then
+		local PlayerData = CurrentRoundClient.PlayerData
+		local v1 = PlayerData[player.Name] or PlayerData[player.UserId]
+
+		if v1 and v1.Role then
+			str = tostring(v1.Role)
+		end
+	end
+
+	if str == "Survivor" or str == "Zombie" then
+		return str
+	end
+
+	return (func8(player))
+end
+
+local function func59()
+	local playerRef
+	local huge = math.huge
+	local v1 = func3(LocalPlayer)
+
+	for _, player in ipairs(Players:GetPlayers()) do
+		if player ~= LocalPlayer and func5(player) then
+			local v2 = func58(player)
+			local v3 = func3(player)
+
+			if v3 and (v2 == "Murderer" or v2 == "Zombie") then
+				local v4 = v1 and (v3.Position - v1.Position).Magnitude or 0
+				if v4 < huge then
+					huge = v4
+					playerRef = player
+				end
+			end
+		end
+	end
+
+	return playerRef
+end
+
+local function func60()
+	local v1 = func59()
+	return v1 and func3(v1) or nil
+end
+
+local function func61(arg1, arg2, arg3)
+	local v1 = arg3 - arg2
+	local v2 = v1:Dot(v1)
+	local v3 = v2 > 0
+
+	if v3 then
+		local v4 = arg1 - arg2
+		v3 = math.clamp(v4:Dot(v1) / v2, 0, 1)
+	end
+
+	return (arg1 - (arg2 + v1 * (v3 or 0))).Magnitude
+end
+
+local function func62(arg1, arg2)
+	for _, player in ipairs(Players:GetPlayers()) do
+		if player ~= LocalPlayer and func5(player) then
+			local v1 = func58(player)
+			local v2 = func3(player)
+
+			if v2 and (v1 == "Murderer" or v1 == "Zombie") then
+				local AssemblyLinearVelocity = v2.AssemblyLinearVelocity
+
+				if AssemblyLinearVelocity.Magnitude > 60 then
+					AssemblyLinearVelocity = Vector3.zero
+				end
+
+				local Position = v2.Position
+				local v3 = AssemblyLinearVelocity * 0.3
+				local v4 = Position + v3
+				local vector3 = Vector3.new(v4.X, 0, v4.Z)
+				local vector31 = Vector3.new(arg1.X, 0, arg1.Z)
+				local vector32 = Vector3.new(arg2.X, 0, arg2.Z)
+
+				if math.min(math.abs(arg1.Y - v4.Y), math.abs(arg2.Y - v4.Y)) < 9 then
+					local Magnitude = (vector31 - vector3).Magnitude
+					local Magnitude1 = (vector32 - vector3).Magnitude
+
+					if Magnitude1 < 12 then
+						return false
+					end
+
+					local v5 = func61(vector3, vector31, vector32)
+
+					if Magnitude < 12 then
+						if Magnitude1 <= Magnitude or v5 < Magnitude - 0.4 then
+							return false
+						end
+					elseif v5 < 12 then
+						return false
+					end
+				end
+			end
+		end
+	end
+	return true
+end
+
+local function func63(arg1, arg2)
+	local raycastParams = RaycastParams.new()
+	raycastParams.FilterType = Enum.RaycastFilterType.Exclude
+	raycastParams.RespectCanCollide = true
+	local tbl = {arg1}
+
+	for _, player in ipairs(Players:GetPlayers()) do
+		if player.Character then
+			table.insert(tbl, player.Character)
+		end
+	end
+
+	raycastParams.FilterDescendantsInstances = tbl
+	local v1 = Workspace:Raycast(
+		arg2.Position + Vector3.new(0, 0.5, 0),
+		Vector3.new(0, -10, 0),
+		raycastParams
+	)
+	return v1 ~= nil and v1.Normal.Y > 0.35
+end
+
+local function func64()
+	if v44 then
+		v44:Cancel()
+		v44 = nil
+	end
+end
+
+local v29 = setmetatable({}, {__mode = "k"})
+
+local function func65(arg1)
+	local v1 = func4(LocalPlayer)
+
+	if not v1 or v1.Health <= 0 or v29[v1] then
+		return
+	end
+
+	local v2 = func58(LocalPlayer)
+
+	if
+		v2 ~= "Murderer"
+			and v2 ~= "Innocent"
+			and v2 ~= "Sheriff"
+			and v2 ~= "Hero"
+			and v2 ~= "Survivor"
+	then
+		return
+	end
+
+	if v2 ~= "Murderer" then
+		local v3 = func59()
+
+		if not v3 or v3 == LocalPlayer or not func5(v3) then
+			return
+		end
+
+		v29[v1] = true
+		flag6 = false
+		func64()
+		func54(true)
+		func17("AUTO FARM", "50/50 — flinging " .. v3.Name, "info")
+		local v4 = "AutoFarmFull_" .. tostring(arg1)
+		tbl17[v4] = true
+		local ok, result = pcall(__FruitllySkidFling, v3, v4)
+		tbl17[v4] = false
+
+		if not ok then
+			v29[v1] = nil
+			warn("AutoFarm full-bag fling: " .. tostring(result))
+		end
+
+		return
+	end
+
+	v29[v1] = true
+	flag6 = false
+	func64()
+	func54(true)
+	func17("AUTO FARM", "50/50 — resetting character", "info")
+	local ok1, result1 = pcall(function()
+		v1.Health = 0
+		v1:ChangeState(Enum.HumanoidStateType.Dead)
+	end)
+
+	if not ok1 then
+		v29[v1] = nil
+		warn("AutoFarm character reset: " .. tostring(result1))
+	end
+end
+
+local function func66(arg1)
+	local v1
+	local num = 0
+
+	local function func()
+		return tbl1.AutoFarm and flag5 and arg1 == num4 and flag
+	end
+
+	local function func1(arg1, arg2)
+		local v1 = func3(LocalPlayer)
+
+		if not v1 or not func56(arg2) then
+			return false
+		end
+
+		flag6 = true
+		local Rotation = v1.CFrame.Rotation
+		local v2 = math.max((arg1 - v1.Position).Magnitude / 20, 0.08)
+		local tween = TweenService:Create(
+			v1,
+			TweenInfo.new(v2, Enum.EasingStyle.Linear),
+			{CFrame = CFrame.new(arg1) * Rotation}
+		)
+		v44 = tween
+		local flag = false
+		local connection = tween.Completed:Connect(function(arg1)
+			flag = arg1 == Enum.PlaybackState.Completed
+		end)
+		local flag1 = false
+		local ok, result = pcall(function()
+			func54(false)
+			tween:Play()
+			local v3 = os.clock() + v2 + 1
+
+			while
+				func()
+					and func5(LocalPlayer)
+					and func7()
+					and func3(LocalPlayer) == v1
+					and os.clock() < v3
+			do
+				if func56(arg2) then
+					if func62(v1.Position, arg1) then
+						func54(false)
+						v1.AssemblyLinearVelocity = Vector3.zero
+						v1.AssemblyAngularVelocity = Vector3.zero
+
+						if flag or (v1.Position - arg1).Magnitude < 0.3 then
+							flag1 = true
+						else
+							task.wait()
+							continue
+						end
+					end
+				end
+				break
+			end
+
+			if flag1 and func() and func56(arg2) then
+				v1.CFrame = CFrame.new(arg1) * Rotation
+				v1.AssemblyLinearVelocity = Vector3.zero
+			end
+		end)
+		tween:Cancel()
+		connection:Disconnect()
+
+		if v44 == tween then
+			v44 = nil
+		end
+
+		if not flag6 then
+			pcall(function()
+				func54(true)
+			end)
+		end
+
+		if not ok then
+			warn("AutoFarm tween: " .. tostring(result))
+		end
+
+		return flag1 and func()
+	end
+
+	while func() do
+		task.wait(0.1)
+		if not func7() or not func5(LocalPlayer) then
+			flag6 = false
+			func54(true)
+			v1 = nil
+		else
+			local v2 = func3(LocalPlayer)
+			if v2 then
+				local v3 = func53()
+
+				if v3 ~= nil then
+					if v1 ~= nil and v3 > v1 then
+						func17("AUTO FARM", "HUD coins " .. v3 .. "/50", "info")
+					end
+					v1 = v3
+				end
+
+				if v3 and v3 >= 50 then
+					func65(arg1)
+					task.wait(0.5)
+				else
+					func60()
+					local v4 = func57()
+					local huge = math.huge
+					local v7
+					local num1 = 0
+					local num2 = 0
+					local num3 = 0
+
+					for _, v5 in ipairs(v4) do
+						if (v27[v5] or 0) > os.clock() then
+							num2 = num2 + 1
+						else
+							local v6 = func56(v5)
+							if v6 then
+								local Magnitude = (v6.Position - v2.Position).Magnitude
+								if not func63(v5, v6) or not func62(v2.Position, v6.Position) then
+									num3 = num3 + 1
+								elseif Magnitude < huge then
+									huge = Magnitude
+									v7 = v5
+								end
+							else
+								num1 = num1 + 1
+							end
+						end
+					end
+
+					if v7 then
+						local v8 = func56(v7)
+						if v8 then
+							if func1(v8.Position - Vector3.new(0, 2, 0), v7) then
+								local v9 = func56(v7)
+								local v10 = func3(LocalPlayer)
+								local v11 = not v9
+								local v12 = func60()
+
+								if not v11 and v10 then
+									local Position = v9.Position
+									local vector3 = Vector3.new(0, 2, 0)
+									local Position1 = v10.Position
+
+									if not ((Position - vector3 - Position1).Magnitude > 1) then
+										if
+											not (v12 and (v12.Position - v10.Position).Magnitude < 12)
+										then
+											local Remotes = ReplicatedStorage:FindFirstChild("Remotes")
+											local v13 = Remotes and Remotes:FindFirstChild("Gameplay")
+											local v14 = v13 and v13:FindFirstChild("GetCoin")
+											local v15 = func53()
+											v27[v7] = os.clock() + 8
+
+											if v14 and v14:IsA("RemoteEvent") then
+												pcall(function()
+													v14:FireServer(v7)
+												end)
+											end
+
+											local v16 = os.clock() + 0.8
+
+											while true do
+												task.wait(0.05)
+												local v17 = func53()
+
+												if not func56(v7) or v15 and v17 and v17 > v15 then
+													break
+												end
+
+												local v18 = func60()
+												local v19 = func3(LocalPlayer)
+
+												if
+													not (v18
+														and v19
+														and (v18.Position - v19.Position).Magnitude < 12)
+												then
+													if func() and not (os.clock() > v16) then
+														continue
+													end
+												end
+
+												break
+											end
+
+											local v20 = func53()
+
+											if os.clock() - num5 > 3 then
+												num5 = os.clock()
+												if v15 ~= nil and v20 ~= nil and v20 > v15 then
+													func17(
+														"PICKUP CHECK",
+														"HUD increased: " .. v15 .. " -> " .. v20,
+														"info"
+													)
+												elseif v15 ~= nil and v20 ~= nil then
+													func17(
+														"PICKUP CHECK",
+														"No HUD increase; offset 2 studs",
+														"warn"
+													)
+												else
+													func17(
+														"PICKUP CHECK",
+														"Bag counter unavailable; pickup unverified",
+														"warn"
+													)
+												end
+											end
+										end
+									end
+								end
+							else
+								v27[v7] = os.clock() + 1
+							end
+						end
+					else
+						if os.clock() - num > 8 then
+							num = os.clock()
+							local v21 = string.format(
+								"%d found | %d hidden | %d cooldown | %d unsafe",
+								#v4,
+								num1,
+								num2,
+								num3
+							)
+							warn("AutoFarm: " .. v21)
+							func17("AUTO FARM WAITING", v21, "warn")
+						end
+					end
+				end
+			end
+		end
+	end
+end
+
+func(
+	"AutoFarm",
+	function(arg1)
+		flag5 = arg1
+		flag6 = false
+		num4 = num4 + 1
+		func64()
+		pcall(function()
+			func54(true)
+		end)
+
+		if arg1 then
+			local v1 = num4
+			task.spawn(function()
+				while tbl1.AutoFarm and v1 == num4 and flag do
+					local ok, result = pcall(func66, v1)
+
+					if v1 == num4 then
+						flag6 = false
+						func64()
+						pcall(function()
+							func54(true)
+						end)
+					end
+
+					if not ok then
+						warn("AutoFarm: " .. tostring(result))
+						if v1 == num4 and flag then
+							func17("AUTO FARM ERROR", tostring(result), "error")
+							task.wait(2)
+							continue
+						end
+					end
+
+					break
+				end
+			end)
+		end
+	end
+)
+__FruitllyTrackConn1(
+	UserInputService.JumpRequest:Connect(function()
+		if tbl1.InfiniteJump then
+			local v1 = func4(LocalPlayer)
+			if v1 then
+				v1:ChangeState(Enum.HumanoidStateType.Jumping)
+			end
+		end
+	end)
+)
+local v45
+func(
+	"Noclip",
+	function(arg1)
+		if v45 then
+			v45:Disconnect()
+			v45 = nil
+		end
+		if arg1 then
+			func17("NOCLIP", "Enabled", "info")
+			v45 = __FruitllyTrackConn1(
+				RunService.Stepped:Connect(function()
+					if not tbl1.Noclip then
+						return
+					end
+
+					local Character = LocalPlayer.Character
+
+					if not Character then
+						return
+					end
+
+					for _, descendant in ipairs(Character:GetDescendants()) do
+						if descendant:IsA("BasePart") then
+							descendant.CanCollide = false
+						end
+					end
+				end)
+			)
+		else
+			local Character = LocalPlayer.Character
+
+			if Character then
+				for _, descendant in ipairs(Character:GetDescendants()) do
+					if descendant:IsA("BasePart") then
+						descendant.CanCollide = true
+					end
+				end
+			end
+
+			func17("NOCLIP", "Disabled", "info")
+		end
+	end
+)
+local v46
+local v47
+func(
+	"AutoWalkSpeed",
+	function(arg1)
+		if v46 then
+			v46:Disconnect()
+			v46 = nil
+		end
+		if arg1 then
+			local num = 0
+			v46 = __FruitllyTrackConn1(
+				RunService.Heartbeat:Connect(function(deltaTime)
+					if not tbl1.AutoWalkSpeed then
+						return
+					end
+
+					num = num + deltaTime
+
+					if num < 0.25 then
+						return
+					end
+
+					num = 0
+					local v1 = func4(LocalPlayer)
+
+					if v1 and v1.WalkSpeed ~= tbl1.WalkSpeed then
+						v1.WalkSpeed = tbl1.WalkSpeed
+					end
+				end)
+			)
+		else
+			local v1 = func4(LocalPlayer)
+			if v1 then
+				v1.WalkSpeed = 16
+			end
+		end
+	end
+)
+func(
+	"AutoJumpPower",
+	function(arg1)
+		if v47 then
+			v47:Disconnect()
+			v47 = nil
+		end
+		if arg1 then
+			local num = 0
+			v47 = __FruitllyTrackConn1(
+				RunService.Heartbeat:Connect(function(deltaTime)
+					if not tbl1.AutoJumpPower then
+						return
+					end
+
+					num = num + deltaTime
+
+					if num < 0.25 then
+						return
+					end
+
+					num = 0
+					local v1 = func4(LocalPlayer)
+
+					if v1 and v1.JumpPower ~= tbl1.JumpPower then
+						v1.JumpPower = tbl1.JumpPower
+					end
+				end)
+			)
+		else
+			local v1 = func4(LocalPlayer)
+			if v1 then
+				v1.JumpPower = 50
+			end
+		end
+	end
+)
+__FruitllyTrackConn1(
+	UserInputService.InputBegan:Connect(function(input, gameProcessed)
+		if gameProcessed then
+			return
+		end
+
+		local KeyCode = input.KeyCode
+
+		if KeyCode == tbl1.Hotkeys.ToggleGui then
+			fruitllyMM2Utility.Enabled = not fruitllyMM2Utility.Enabled
+		elseif KeyCode == tbl1.Hotkeys.Camlock then
+			func1("Camlock", not tbl1.Camlock)
+		elseif KeyCode == tbl1.Hotkeys.Shoot then
+			local v1 = func11()
+			if v1 == "Sheriff" or v1 == "Hero" then
+				local v2 = func9()
+				if v2 then
+					if func32(v2) then
+						func17("SHOOT", "Fired at " .. v2.Name, "info")
+					else
+						func17("SHOOT", "Failed", "warn")
+					end
+				else
+					func17("SHOOT", "No murderer", "warn")
+				end
+			else
+				func17("SHOOT", "Not sheriff/hero", "warn")
+			end
+		elseif KeyCode == tbl1.Hotkeys.KillAll then
+			if _G.__FruitllyKillAll then
+				_G.__FruitllyKillAll()
+			end
+		elseif KeyCode == tbl1.Hotkeys.SpeedGlitch then
+			func1("SpeedGlitch", not tbl1.SpeedGlitch)
+		elseif KeyCode == tbl1.Hotkeys.SilentAim then
+			func1("SilentAim", not tbl1.SilentAim)
+		end
+	end)
+);
+(function(arg1)
+	for _, descendant in ipairs(arg1:GetDescendants()) do
+		if descendant:IsA("GuiObject") or descendant:IsA("UIStroke") then
+			func16(descendant)
+		end
+	end
+end)(fruitllyMM2Utility)
+func15()
+local tweenInfo = TweenInfo.new(0.4, Enum.EasingStyle.Back, Enum.EasingDirection.Out)
+TweenService:Create(uiScale, tweenInfo, {Scale = 1}):Play()
+print("Fruitlly MM2 v10.2 loaded (re-execution safe)")
+task.spawn(function()
+	task.wait(1)
+	local v1 = func3(LocalPlayer)
+
+	if v1 then
+		pcall(function()
+			v1.Anchored = false
+		end)
+	end
+
+	if
+		Workspace.FallenPartsDestroyHeight ~= Workspace.FallenPartsDestroyHeight
+			or math.abs(Workspace.FallenPartsDestroyHeight) > 10000
+	then
+		pcall(function()
+			Workspace.FallenPartsDestroyHeight = -500
+		end)
+	end
+end)
+
+-- https://leakd.fr
