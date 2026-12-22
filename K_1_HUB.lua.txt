@@ -1,0 +1,1583 @@
+--════════════════════════════════════════════════════════════════════════════════
+--  K_1 HUB v1.9  (2026-12-21)
+--  โยนมีดอัตโนมัติเข้าใส่ "สัตว์ที่หายากที่สุด" + ฝึกปามีดอัตโนมัติ (แท่นหุ่นฝึก)
+--
+--  ใหม่ (v1.8 -> v1.9):
+--    • เปลี่ยนชื่อ HUB เป็น "K_1 HUB" (หัวหน้าต่าง, log, ชื่อโฟลเดอร์เซฟ, ทุกข้อความ)
+--    • เอาสวิตช์ "อัปเกรดลู่วิ่ง" ออก แล้วเปลี่ยนเป็น "อัปเกรดสกายบาร์อัตโนมัติถ้าเงินพอ"
+--      (แท่นหุ่นฝึกบนสกายบาร์ — เกมเรียกแท่นนี้ว่า Bar ใน tutorial: GetOnBar/UpgradeBar,
+--       กลไกเดิมที่ตรวจแล้ว: attribute TreadmillLevel/TreadmillUpgradeCost บนฐาน +
+--       ProgressionAction:FireServer("UpgradeTreadmill") เหมือนกดป้ายอัปเกรดหน้าแท่นเอง)
+--
+--  ใหม่ (v1.7 -> v1.8):
+--    • รับรางวัล Advent Calendar อัตโนมัติ — เปิดประตูที่ขึ้น "OPEN!" ให้เองทุกวัน
+--      (รวม BIG DOOR) ผ่าน ChristmasAction:InvokeServer("Door", day) สูตรเดียวกับปุ่มเกม
+--    • เปลี่ยนชื่อฟังก์ชันให้สั้นแบบปกติ (สกายบาร์ / โยนมีดอัตโนมัติ / มีดที่ดีที่สุด
+--      / อัปเกรดลู่วิ่ง / รับรางวัลดัชนี) ไม่มีคำบรรยายยาว ๆ และตัด "x2" ออกจากฉลาก
+--    • ทุกฟังก์ชันมีฉลากสถานะโชว์ครบ + ขึ้นสถานะทันทีที่เปิดสวิตช์
+--    • ลบการ์ด "วิธีใช้ย่อ" ออกตามที่ขอ
+--
+--  ฟังก์ชันใหม่ (v1.6.1 -> v1.7): รับรางวัลดัชนีสัตว์อัตโนมัติ
+--    • ตรวจสัตว์ที่ค้นพบแล้วแต่ยังไม่ได้รับรางวัล (ป้าย "!" ในหน้าดัชนี) ทุก 3 วิ
+--      เงื่อนไขเดียวกับเกม: discoveredSpecies[id]==true และ claimedIndexRewards[id]~=true
+--    • กดให้เองเหมือนปุ่ม "รับทั้งหมด (N)!" ของเกม: IndexAction:FireServer("ClaimAll")
+--      (HudController — ไม่ต้องเปิดหน้าดัชนีทิ้งไว้) รางวัลอ่านจาก ContentConfig.Animals[id].IndexReward.Cash
+--
+--  แก้บั๊ก (v1.6 -> v1.6.1): "อัปเกรดลู่วิ่ง" กับ "มีดที่ดีที่สุด" ไม่ยอมซื้อทั้งที่เงินพอ
+--    สาเหตุ: Shared.Game.Data.client เป็น "Value object" (ตารางที่เรียกได้ผ่าน __call ของ
+--    package dataservicetyped) ไม่ใช่ function — เดิมเช็ค type(d.client) == "function"
+--    จึงตั้ง DataClient = nil ทั้งระบบอ่านเงินเป็น 0 ตลอด → แก้ให้รับทั้ง function/table,
+--    โหลดโมดูลแบบไม่บล็อก + ลองซ้ำ, มี fallback อ่านราคาจาก ContentConfig.Baits เอง,
+--    ฉลากโชว์เหตุผลที่ซื้อไม่ผ่าน (เช่น NotEnoughMoney) และหาฐานจาก Workspace.Map.Bases ตรง ๆ
+--
+--  แก้ไขตามฟีดแบ็ก (v1.5 -> v1.6):
+--    1) [ลบ] เมนู "โหมดเอนจินการโยน" — โยนมีดใช้เอนจินของเกมเสมอ
+--       (tryControllers ทุกรอบ; ถ้าโหลดโมดูลเกมไม่สำเร็จค่อยใช้ remote ตรงฉุกเฉิน)
+--    2) [เพิ่ม] สวิตช์ "อัปเกรดที่ฝึกโยนมีดอัตโนมัติ (ถ้าเงินพอ)" — ซื้ออัปเกรด
+--       ลู่วิ่งฝึก (Treadmill) อัตโนมัติ: อ่านราคาจาก attribute TreadmillUpgradeCost
+--       ของฐานตัวเอง ถ้าเงินพอยิง ProgressionAction:FireServer("UpgradeTreadmill")
+--       (กลไกเดียวกับป้าย Upgrade หน้าลู่วิ่งในเกม จาก dump)
+--    3) [เพิ่ม] สวิตช์เดียว "มีดที่ดีที่สุด (ซื้อ + สวมใส่ให้เอง)" — รวมกันในแถวเดียว:
+--       ใช้โมดูลของเกม Shared.Game.Bait.bestToBuy(state) = มีดที่ดีที่สุดที่เงินซื้อได้
+--       → BaitAction:InvokeServer("Buy", baitId) ซื้อ แล้ว
+--         BaitAction:InvokeServer("Equip", baitId) สวมใส่ให้อัตโนมัติ วนขึ้นเรื่อย ๆ
+--       (มีดในเกมผูกกับเหยื่อ: KnifeCatalog.byBait — ซื้อเหยื่อ = ได้มีดคู่กัน)
+--
+--  แก้ไขตามฟีดแบ็ก (v1.4.1 -> v1.5):
+--    1) [แก้สกายบาร์] ฝึกปามีด: เลือกเฉพาะแท่น _Treadmill ที่อยู่ใต้ฐาน/สกายบาร์
+--       ของตัวเองเท่านั้น (ขึ้นไปหาพาเรนต์ที่มี attribute OwnerUserId ==
+--       LocalPlayer.UserId — เซิร์ฟเวอร์ตั้งให้โมเดลฐาน เช่น Workspace.Bases.Base1)
+--       แท่นบนสกายบาร์คนอื่นไม่ถูกนับเลย จึงไม่มีทางวาปไปฐานคนอื่นอีก
+--       ถ้ายังไม่มีฐานของตัวเอง จะโชว์สถานะ "รอสกายบาร์ของคุณ" แทนการวาป
+--    2) [ลบ] แจ้งเตือนเมื่อเจอสัตว์หายากกว่าเดิม — ตัดทั้ง UI และโค้ดเอนจิน
+--    3) [ลบ] ดีเลย์ระหว่างการโยน — โยนต่อเนื่องทันทีไม่มีดีเลย์ (จังหวะจากลูป 0.1 วิ)
+--    4) [รวม] หยิบมีดให้เองถ้ายังไม่ได้ถือ → รวมเข้าสวิตช์โยนมีดเดียว
+--       (เปิดโยน = ติดตั้งมีดให้เองเสมอ ไม่มีสวิตช์แยกอีกแล้ว)
+--
+--  แก้บัค (v1.4 -> v1.4.1):
+--    • แก้ error "attempt to call missing method 'Heading' of table" (บรรทัด 802)
+--      สาเหตุ: ใน build "UI KIM (1.0)" คลาส Tab ไม่มีเมธอด Toggle/Dropdown/Slider/
+--      Label/Divider/Paragraph/Heading (แท็บรับได้แค่ Module/Section/SubTab —
+--      เดโมในซอร์ส OasisUI ก็วางแถวใน tab:Section(...) เสมอ เช่น การ์ด "Appearance"
+--      ที่แถว "Fit to screen" อยู่ข้างใน) จึงเปลี่ยนไปใช้ Section = การ์ดแบ่งกลุ่ม
+--      ที่ไม่มีสวิตช์ ไม่มีคีย์ลัด และเปิดค้างตลอด แถวฟังก์ชันภายในยังเป็นแถวเดี่ยว
+--      แบบ "Fit to screen" ทุกแถวเหมือนเดิม ไม่มี Module ที่กดแล้วขยาย
+--
+--  แก้ไขตามฟีดแบ็ก (v1.3 -> v1.4):
+--    1) เลิกใช้การ์ด Module ที่กดแล้วขยายออกมาเป็นฟังก์ชันปรับเพิ่มทั้งหมด —
+--       ทุกฟังก์ชันเป็นแถวเดี่ยวแบบ "Fit to screen" ของ OasisUI
+--       (แถว Toggle ธรรมดาของ OasisUI ไม่สร้างชิปคีย์ลัดให้เลย — ไม่มีปุ่ม "None")
+--
+--  แก้ไขตามฟีดแบ็ก (v1.2 -> v1.3):
+--    1) ซ่อนปุ่มคีย์ลัด "None" ที่วงแดงไว้ในรูป — ตั้ง Keybind = false ใน def ของ
+--       โมดูลทุกตัว (ในซอร์ส OasisUI: Module จะสร้างชิปเลือกคีย์ลัดเสมอ
+--       ยกเว้น def.Keybind == false จึงต้องปิดที่ตัว def ไม่ใช่แค่ไม่ใส่ค่า)
+--       เปิด/ปิดทุกฟังก์ชันด้วยสวิตช์ใน UI เท่านั้น
+--    2) เพิ่มฟังก์ชัน "ฝึกปามีดอัตโนมัติ" (แท่นหุ่นฝึก/ลู่วิ่ง Dummy Throw):
+--       • หาแท่นฝึก _Treadmill ที่ใกล้ที่สุดในแผนที่ แล้วพาตัวละครไปยืน
+--         (เซิร์ฟเวอร์จะเชื่อมเรากับแท่น → OnTreadmill = true เอง)
+--       • เกมปามีดใส่หุ่นเองตามนาฬิกาเซิร์ฟเวอร์ (TapBoostClock) เมื่อยืนอยู่
+--         เราแค่ยืนค้าง = ได้ XP/รางวัลฝึกอัตโนมัติ
+--       • รับบูสต์แตะ xN ให้เอง: เมื่อเกมเสนอ TreadmillTapOffer จะยิง
+--         Remotes.TreadmillTap:FireServer(offerId) ทันที (เหมือนกดปุ่มเอง)
+--       • ปิดสวิตช์ = ยิง Remotes.ExitTreadmill ลงจากแท่น
+--    3) คงทุกอย่างจาก v1.2: ฟังก์ชันโยนมีดชุดเดิมครบ 16 ฟังก์ชัน + แก้บัค
+--       หน้าจอค้าง (เข้าโซนโยนเว้นจังหวะ 3 วิ / โยนต่อเนื่องในโซน / ไม่มีเป้า
+--       เกิน 4 วิออกจากโซน) / ยังไม่มีแท็บสถิติ-กราฟ-ธีม-บันทึกที่ไม่ได้สั่ง
+--
+--  อ้างอิงจาก ValenHub Dumps (PlaceId 103535523451445):
+--    • Remotes.KnifeThrow : FireServer("throw", { id = animalId, from = origin, to = aim })
+--    • Remotes.KnifeField : FireServer("ready") + push ("add"/"remove"/"reach"/"sync")
+--    • Remotes.ThrowStage : FireServer("enter" / "leave" / "draw")
+--    • Remotes.TreadmillTap : FireServer(offerId) — รับข้อเสนอบูสต์แตะ (TreadmillTapOffer)
+--    • Remotes.ExitTreadmill : FireServer() — ลงจากลู่วิ่งฝึก
+--    • แท่นฝึกใน Workspace = Model ชื่อ "_Treadmill" มี Part "Root" (จุดยืน,
+--      มี Attachment DummyPivot/Target) + Part "BoundingBoxPart" (โซนสัมผัส)
+--      + Model "Dummy" (หุ่นเป้า) — ยืนแล้วเกมเชื่อม HRP ด้วย _TreadmillWeld
+--    • PlayerScripts.Client.Controllers : FieldController / KnifeStage /
+--      KnifeController / DummyThrowController (ปาหุ่นวิ่งตาม TapBoostClock
+--      เซิร์ฟเวอร์เป็นตัวกำหนด ลูกค้าเพียงเรนเดอร์เส้นทางมีด)
+--    • ContentConfig.Progression : StepInterval / RepsPerThrow / ThrowLead /
+--      TapBoost { Multiplier, Speed, OfferSeconds, Icon }
+--    • ReplicatedStorage.Shared.Game.ContentConfig.Rarities :
+--      Common(1) Uncommon(2) Rare(3) Epic(4) Legendary(5) Mythic(6) Secret(7)
+--      Divine(8) Celestial(9) Eternal(10) Cosmic(11) Supreme(12) Sovereign(13)
+--
+--  UI หลัก: OasisUI v1.8.0 — build "UI KIM (1.0)" (MIT License · github.com/Mold53/OasisUI)
+--  โหลด UI จาก: thanyathonbuthong-ai/UI  ->  UI KIM (1.0)
+--  RightShift = ซ่อน/โชว์หน้าต่าง UI (ค่าเริ่มต้นของ OasisUI เอง ไม่ใช่คีย์ลัดที่เพิ่ม)
+--════════════════════════════════════════════════════════════════════════════════
+
+--────────────────────────────── ค่าตั้งต้น ──────────────────────────────
+local CONFIG = {
+    UI_URL          = "https://raw.githubusercontent.com/thanyathonbuthong-ai/UI/refs/heads/main/UI%20KIM%20(1.0)",
+    POLL_RATE       = 0.10,  -- ความถี่ที่ลูปโยนมีดคิด (วินาที) — [v1.5] โยนต่อเนื่องไม่มีดีเลย์
+    PRACTICE_POLL   = 0.25,  -- ความถี่ที่ลูปฝึกปามีดคิด (วินาที)
+    ENTER_COOLDOWN  = 3.0,   -- [แก้บัคหน้าจอค้าง] เว้นระยะการเข้าโซนโยน
+    LEAVE_WHEN_IDLE = 4.0,   -- [แก้บัคหน้าจอค้าง] ไม่มีเป้านานเท่านี้ → ออกจากโซนโยน
+    STAND_RETRY     = 2.0,   -- เว้นระยะพยายามพาไปยืนบนแท่นฝึก (วินาที)
+    STAND_REFRESH   = 10.0,  -- เว้นระยะสแกนหาแท่นฝึกใหม่ (วินาที) — [v1.5] 10 วิ เพื่อจับฐานที่เพิ่งเป็นเจ้าของได้เร็วขึ้น
+}
+
+--────────────────────────────── เซอร์วิส ────────────────────────────────
+local Players            = game:GetService("Players")
+local ReplicatedStorage  = game:GetService("ReplicatedStorage")
+local Workspace          = game:GetService("Workspace")
+local LocalPlayer        = Players.LocalPlayer
+
+--────────────────────────────── โหลด OasisUI (UI หลัก) ──────────────────
+local Oasis
+do
+    local ok, result = pcall(function()
+        return loadstring(game:HttpGet(CONFIG.UI_URL, true))()
+    end)
+    if ok and type(result) == "table" and type(result.CreateWindow) == "function" then
+        Oasis = result
+    else
+        warn("[K_1 HUB] โหลด OasisUI ไม่สำเร็จ: " .. tostring(result))
+        error("[K_1 HUB] ไม่สามารถโหลด UI จาก URL ได้ — ตรวจอินเทอร์เน็ต/URL แล้วลองรันใหม่", 0)
+    end
+end
+
+--────────────────────────────── Remotes ────────────────────────────────
+local Remotes       = ReplicatedStorage:WaitForChild("Remotes", 30)
+local RE_KnifeThrow = Remotes and Remotes:FindFirstChild("KnifeThrow")
+local RE_KnifeField = Remotes and Remotes:FindFirstChild("KnifeField")
+local RE_ThrowStage = Remotes and Remotes:FindFirstChild("ThrowStage")
+local RE_TreadmillTap    = Remotes and Remotes:FindFirstChild("TreadmillTap")
+local RE_ExitTreadmill   = Remotes and Remotes:FindFirstChild("ExitTreadmill")
+
+-- โมดูล shared ของเกม (สำหรับตาราง rarity และคำนวณพิกัดช่องฟาร์มแบบ raw)
+local ContentConfig, KnifeFieldShared
+do
+    local shared = ReplicatedStorage:FindFirstChild("Shared")
+    local gameShared = shared and shared:FindFirstChild("Game")
+    if gameShared then
+        pcall(function() ContentConfig     = require(gameShared:WaitForChild("ContentConfig", 20)) end)
+        pcall(function() KnifeFieldShared  = require(gameShared:FindFirstChild("KnifeField")) end)
+    end
+end
+
+--────────────────────────────── ระบบความหายาก ──────────────────────────
+local RARITY_LIST = {
+    "Common", "Uncommon", "Rare", "Epic", "Legendary", "Mythic", "Secret",
+    "Divine", "Celestial", "Eternal", "Cosmic", "Supreme", "Sovereign",
+}
+-- ลำดับสำรอง (จาก dump) ใช้เมื่อ require ContentConfig ไม่ได้
+local RARITY_FALLBACK = {
+    Common = 1, Uncommon = 2, Rare = 3, Epic = 4, Legendary = 5, Mythic = 6,
+    Secret = 7, Divine = 8, Celestial = 9, Eternal = 10, Cosmic = 11,
+    Supreme = 12, Sovereign = 13,
+}
+
+local function rarityOrder(name)
+    if ContentConfig and ContentConfig.Rarities and ContentConfig.Rarities[name]
+       and ContentConfig.Rarities[name].Order then
+        return ContentConfig.Rarities[name].Order
+    end
+    return RARITY_FALLBACK[name] or 0
+end
+
+local function speciesName(speciesId)
+    if ContentConfig and ContentConfig.Animals and ContentConfig.Animals[speciesId]
+       and ContentConfig.Animals[speciesId].DisplayName then
+        return ContentConfig.Animals[speciesId].DisplayName
+    end
+    return tostring(speciesId)
+end
+
+local function speciesIncome(speciesId)
+    if ContentConfig and ContentConfig.Animals and ContentConfig.Animals[speciesId]
+       and type(ContentConfig.Animals[speciesId].IncomePerSecond) == "number" then
+        return ContentConfig.Animals[speciesId].IncomePerSecond
+    end
+    return 0
+end
+
+--────────────────── ตัวจับสัตว์แบบ raw (ฟัง KnifeField โดยตรง) ───────────
+-- ใช้เป็นเอนจินสำรอง และใช้นับสัตว์ในฟาร์มเสมอ (ข้อมูล id/speciesId/rarity/reachable)
+local rawAnimals  = {}   -- [id] = { id, speciesId, rarity, index, order, reachable }
+local rawSentReady = false
+
+local function rawStore(item)
+    rawAnimals[item.id] = {
+        id        = item.id,
+        speciesId = item.speciesId,
+        rarity    = (type(item.rarity) == "string" and item.rarity) or "Common",
+        index     = item.index,
+        order     = item.order,
+        reachable = item.reachable == true,
+    }
+end
+
+if RE_KnifeField then
+    RE_KnifeField.OnClientEvent:Connect(function(action, data, extra)
+        if action == "add" and type(data) == "table" and type(data.id) == "number" then
+            rawStore(data)
+        elseif action == "remove" and (type(data) == "number" or type(data) == "string") then
+            rawAnimals[data] = nil
+        elseif action == "reach" and type(data) == "number" then
+            local a = rawAnimals[data]
+            if a then a.reachable = (extra == true) end
+        elseif action == "sync" and type(data) == "table" then
+            local seen = {}
+            for _, item in ipairs(data) do
+                if type(item) == "table" and type(item.id) == "number" then
+                    seen[item.id] = true
+                    if rawAnimals[item.id] then
+                        rawAnimals[item.id].reachable = (item.reachable == true)
+                        if type(item.rarity) == "string" then
+                            rawAnimals[item.id].rarity = item.rarity
+                        end
+                    else
+                        rawStore(item)
+                    end
+                end
+            end
+            for id in pairs(rawAnimals) do
+                if not seen[id] then rawAnimals[id] = nil end
+            end
+        end
+    end)
+    rawSentReady = true -- เกมเองก็ส่ง "ready" อยู่แล้ว เราแค่ฟังเพิ่ม (ไม่ยิงซ้ำ)
+end
+
+-- พิกัดกลางช่องฟาร์มจาก index (ใช้เฉพาะตอนเอนจิน raw ต้องหาจุดเล็ง)
+local function rawAimPoint(animal)
+    local ground = KnifeFieldShared and animal.index ~= nil
+        and KnifeFieldShared.ground and KnifeFieldShared.ground(animal.index)
+    if ground and ground.x0 then
+        return Vector3.new(ground.x0, ground.y or 0, ground.z0) + Vector3.new(0, 2, 0)
+    end
+    return nil
+end
+
+--────────────────── โมดูลควบคุมของเกม (เอนจินหลัก) ───────────────────────
+local FieldCtl, StageCtl, KnifeCtl = nil, nil, nil
+
+local function tryControllers()
+    if FieldCtl then return true end
+    local ok, err = pcall(function()
+        local ps     = LocalPlayer:WaitForChild("PlayerScripts", 10)
+        local client = ps and ps:FindFirstChild("Client")
+        local ctls   = client and client:FindFirstChild("Controllers")
+        if not ctls then return false end
+        local f = ctls:FindFirstChild("FieldController")
+        local s = ctls:FindFirstChild("KnifeStage")
+        local k = ctls:FindFirstChild("KnifeController")
+        if not (f and s and k) then return false end
+        local okF, fMod = pcall(require, f)
+        if not okF then return false end
+        local okS, sMod = pcall(require, s)
+        local okK, kMod = pcall(require, k)
+        if okS and okK then
+            FieldCtl, StageCtl, KnifeCtl = fMod, sMod, kMod
+            return true
+        end
+        return false
+    end)
+    if ok and FieldCtl then return true end
+    if not ok then warn("[K_1 HUB] require โมดูลเกมผิดพลาด: " .. tostring(err)) end
+    return false
+end
+
+--────────────────────────────── ตัวเอนจิน ───────────────────────────────
+local Engine = {
+    running       = false,           -- สถานะสวิตช์หลัก
+    mode          = "Rarity",        -- Rarity | Income | Distance
+    minOrder      = nil,             -- จำกัด rarity ขั้นต่ำ (nil = ทั้งหมด)
+    stopOnFull    = true,            -- [v1.5] หยิบมีดเองรวมอยู่ในสวิตช์โยนแล้ว / ไม่มีดีเลย์ / ไม่มีแจ้งเตือน
+    usingGame     = false,           -- [v1.6] ใช้เอนจินของเกมเสมอ (ไม่มีเมนูเลือกเอนจินแล้ว)
+    lastThrow     = 0,
+    lastEnterTry  = 0,               -- [แก้บัคหน้าจอค้าง] กันสแปมเข้าโซนโยน
+    noTargetSince = nil,             -- [แก้บัคหน้าจอค้าง] เวลาที่เริ่มไม่มีเป้า
+    throws        = 0,
+    status        = "กำลังรอ",
+}
+
+-- รายการสัตว์ที่โยนได้ (โมดูลเกมหรือ raw)
+local function collectAnimals()
+    if FieldCtl and FieldCtl.list then
+        return FieldCtl.list(), true
+    end
+    local out = {}
+    for _, a in pairs(rawAnimals) do
+        local aim = rawAimPoint(a)
+        if aim then
+            a.aim = aim
+            table.insert(out, a)
+        end
+    end
+    return out, false
+end
+
+local function recPos(rec)
+    if rec.root and typeof(rec.root) == "Instance" and rec.root:IsA("BasePart") then
+        return rec.root.Position
+    end
+    if typeof(rec.aim) == "Vector3" then
+        return rec.aim
+    end
+    return nil
+end
+
+-- เลือกเป้าหมายตามโหมด: หายากสุด / รายได้สูงสุด / ใกล้สุด (เสมอกันเลือกตัวใกล้ที่สุด)
+local function pickBest(mode, minOrder, refPos)
+    local list = collectAnimals()
+    local best, bestScore, bestDist = nil, -math.huge, math.huge
+    for _, a in ipairs(list) do
+        if a.reachable then
+            local order = rarityOrder(a.rarity)
+            if minOrder == nil or order >= minOrder then
+                local pos  = recPos(a)
+                local dist = (pos and refPos) and (pos - refPos).Magnitude or nil
+                if mode == "Distance" and not dist then
+                    -- โหมดใกล้สุดต้องมีพิกัด
+                else
+                    local score
+                    if mode == "Income" then
+                        score = speciesIncome(a.speciesId)
+                    elseif mode == "Distance" then
+                        score = -dist
+                    else
+                        score = order
+                    end
+                    if score > bestScore or (score == bestScore and dist and dist < bestDist) then
+                        best, bestScore, bestDist = a, score, (dist or math.huge)
+                    end
+                end
+            end
+        end
+    end
+    return best
+end
+
+-- จุดยิงออกจากตัว (เลียนแบบ KnifeController.throwFrom จาก dump)
+local function throwFrom(character, hrp)
+    local cam = Workspace.CurrentCamera
+    local camCF = cam and cam.CFrame or CFrame.new()
+    local head = character and character:FindFirstChild("Head")
+    local origin
+    if head and head:IsA("BasePart") then
+        origin = head.Position
+    else
+        origin = hrp.Position + Vector3.new(0, 1.5, 0)
+    end
+    return origin + camCF:VectorToWorldSpace(Vector3.new(0.6, -0.5, -1.5))
+end
+
+-- [v1.5] ติดตั้งมีดให้เองเสมอ — รวมอยู่กับสวิตช์โยนมีดตัวเดียว (ไม่มีสวิตช์แยกแล้ว)
+local function autoEquipKnife(character, humanoid)
+    if character:FindFirstChild("Knife") then return true end
+    local backpack = LocalPlayer:FindFirstChildOfClass("Backpack")
+    local tool = backpack and backpack:FindFirstChild("Knife")
+    if tool and tool:IsA("Tool") then
+        pcall(function() humanoid:EquipTool(tool) end)
+        task.wait(0.05)
+    end
+    return character:FindFirstChild("Knife") ~= nil
+end
+
+--────────────────── อ้างอิง UI (สร้างหลังจากนี้) ─────────────────────────
+local UI = {}
+
+local function setEngineStatus(text)
+    Engine.status = tostring(text)
+    if UI.statusEngine then UI.statusEngine:SetValue(Engine.status) end
+end
+
+local function setTargetLabels(rec, distance)
+    if not UI.targetLabel then return end
+    if rec then
+        UI.targetLabel:SetValue(speciesName(rec.speciesId) .. "  (#" .. tostring(rec.id) .. ")")
+        UI.rarityLabel:SetValue(tostring(rec.rarity))
+        UI.distLabel:SetValue(distance and (string.format("%.1f", distance) .. " studs") or "—")
+    else
+        UI.targetLabel:SetValue("—")
+        UI.rarityLabel:SetValue("—")
+        UI.distLabel:SetValue("—")
+    end
+end
+
+-- [v1.5] ยกเลิกระบบแจ้งเตือนเจอสัตว์หายากกว่าเดิมแล้ว (ตามที่ขอ)
+
+-- ฉลากของระบบฝึกปามีด (สร้างช้ากว่าฟังก์ชัน)
+local UIPStatus, UIPBoost, UIPNext, UIPGrabbed = nil, nil, nil, nil
+-- ฉลากของระบบใหม่ [v1.6]: มีดที่ดีที่สุด + อัปเกรดสกายบาร์
+local UIBestKnife, UISkybar, UIIndex, UIAdvent = nil, nil, nil, nil
+
+local function setPracticeStatus(text)
+    if UIPStatus then UIPStatus:SetValue(tostring(text)) end
+end
+
+--────────────────────── ลูปคิดทีละเฟรม (โยนมีด) ──────────────────────────
+local rawStageEntered = false
+
+local function stopStage()
+    if StageCtl and StageCtl.leave then
+        pcall(StageCtl.leave)
+    end
+    if rawStageEntered and RE_ThrowStage then
+        pcall(function() RE_ThrowStage:FireServer("leave") end)
+        rawStageEntered = false
+    end
+end
+
+function Engine:setRunning(on)
+    self.running = (on == true)
+    if not on then
+        stopStage()
+        setEngineStatus("ปิดการโยนอัตโนมัติ")
+        setTargetLabels(nil)
+    else
+        self.lastThrow     = 0
+        self.lastEnterTry  = 0   -- [แก้บัคหน้าจอค้าง] เริ่มใหม่ เข้าโซนได้ทันทีครั้งแรก
+        self.noTargetSince = nil
+        setEngineStatus("เริ่มหาสัตว์หายากที่สุด...")
+    end
+end
+
+local function tick(now)
+    local character = LocalPlayer.Character
+    local humanoid  = character and character:FindFirstChildOfClass("Humanoid")
+    local hrp       = character and character:FindFirstChild("HumanoidRootPart")
+    if not (character and humanoid and hrp and humanoid.Health > 0) then
+        setEngineStatus("รอตัวละคร...")
+        return
+    end
+
+    -- กระเป๋าเต็ม / ติดคิวโรงหนัง / ลู่วิ่ง / ฝึกปามีดอยู่
+    if LocalPlayer:GetAttribute("BackpackFull") == true then
+        if Engine.stopOnFull then
+            setEngineStatus("กระเป๋าเต็ม — หยุดโยนอัตโนมัติ (โยนไปแล้ว " .. tostring(Engine.throws) .. " ครั้ง)")
+            Engine:setRunning(false)
+            return
+        end
+        setEngineStatus("กระเป๋าเต็ม — รอขายก่อน")
+        return
+    end
+    if LocalPlayer:GetAttribute("OnTreadmill") == true then
+        setEngineStatus("ฝึกปามีดบนแท่นอยู่ — โยนอัตโนมัติพักชั่วคราว")
+        return
+    end
+    if LocalPlayer:GetAttribute("CinematicBusy") == true then
+        setEngineStatus("ติดธุระอื่นอยู่ (คัตซีน)")
+        return
+    end
+
+    -- [v1.6] ใช้เอนจินของเกมเสมอ (ตามที่ขอ — ไม่มีเมนูเลือกเอนจินแล้ว)
+    -- ถ้าโหลดโมดูลเกมไม่สำเร็จ จะยิง remote ตรงแบบฉุกเฉินให้เองเท่านั้น
+    local useGame = tryControllers()
+    Engine.usingGame = useGame
+
+    -- มีด
+    if not autoEquipKnife(character, humanoid) then
+        setEngineStatus("ไม่มีมีด (Knife) ในตัว/กระเป๋า")
+        return
+    end
+
+    -- เลือกเป้าหมาย = ตามโหมดที่ตั้ง (ค่าเริ่มต้น: หายากที่สุดที่ reachable)
+    local best = pickBest(Engine.mode, Engine.minOrder, hrp.Position)
+    if not best then
+        -- [แก้บัคหน้าจอค้าง] ไม่มีเป้านาน 4 วิ → ออกจากโซนโยนรอเป้าใหม่
+        if Engine.noTargetSince == nil then
+            Engine.noTargetSince = now
+        end
+        if now - Engine.noTargetSince >= CONFIG.LEAVE_WHEN_IDLE then
+            stopStage()
+            Engine.noTargetSince = now
+            setEngineStatus(Engine.minOrder
+                and "ไม่มีสัตว์ rarity ที่กำหนด — ออกจากโซนโยนรอเป้าใหม่"
+                or "ไม่มีสัตว์ที่โยนถึง — ออกจากโซนโยนรอเป้าใหม่")
+        else
+            setEngineStatus(Engine.minOrder
+                and "ไม่มีสัตว์ rarity ที่กำหนดที่ reachable ตอนนี้"
+                or "ไม่มีสัตว์ที่โยนถึงตอนนี้")
+        end
+        setTargetLabels(nil)
+        return
+    end
+    Engine.noTargetSince = nil
+
+    local pos = recPos(best)
+    local dist = pos and (pos - hrp.Position).Magnitude or nil
+    setTargetLabels(best, dist)
+
+    -- [v1.5] ไม่มีดีเลย์ระหว่างโยนแล้ว — โยนต่อเนื่องทันทีที่มีเป้า
+    -- (จังหวะจากลูป 0.1 วิ + การเช็ค isBusy/สถานะของเอนจินเกมเอง)
+    if useGame then
+        if KnifeCtl.isBusy and KnifeCtl.isBusy() then
+            setEngineStatus("มีดกำลังอยู่ระหว่างโยน")
+            return
+        end
+        local st = StageCtl.state and StageCtl.state()
+        if st ~= "aiming" then
+            if st == "idle" then
+                -- [แก้บัคหน้าจอค้าง] เข้าโซนโยนเว้นจังหวะ 3 วิ
+                -- กันซีนเข้า-ออกโซนวนซ้ำเร็ว ๆ จนกล้อง/overlay ค้าง
+                if now - Engine.lastEnterTry >= CONFIG.ENTER_COOLDOWN then
+                    Engine.lastEnterTry = now
+                    if StageCtl.enterNow and StageCtl.enterNow() then
+                        setEngineStatus("เข้าโซนโยน...")
+                    else
+                        setEngineStatus("เข้าโซนโยนไม่ได้ (ยืนในฟาร์มของตัวเอง?)")
+                    end
+                else
+                    setEngineStatus("รอจังหวะเข้าโซนโยน...")
+                end
+            else
+                setEngineStatus("สถานะเอนจินเกม: " .. tostring(st))
+            end
+            return
+        end
+        -- aiming อยู่แล้ว → โยนต่อเนื่องในโซน (ไม่ออกกลางคัน)
+        local ok = false
+        if KnifeCtl.throwAt then
+            ok = KnifeCtl.throwAt(best) == true
+        end
+        if ok then
+            Engine.lastThrow = now
+            Engine.throws = Engine.throws + 1
+            setEngineStatus("โยนใส่ " .. speciesName(best.speciesId)
+                .. " [" .. tostring(best.rarity) .. "] #" .. tostring(best.id)
+                .. (dist and (" · " .. string.format("%.0f", dist) .. " studs") or "")
+                .. " (ครั้งที่ " .. tostring(Engine.throws) .. ")")
+        else
+            setEngineStatus("โยนไม่สำเร็จ (ยังไม่ถึง/เป้าถูกจับไปก่อน)")
+        end
+    else
+        -- เอนจินสำรอง: ยิง remote ตรง
+        if not (RE_KnifeThrow and RE_KnifeField) then
+            setEngineStatus("ไม่พบ Remote ของเกม")
+            return
+        end
+        if not rawStageEntered and RE_ThrowStage then
+            pcall(function() RE_ThrowStage:FireServer("enter") end)
+            rawStageEntered = true
+        end
+        local to = recPos(best)
+        if not to then
+            setEngineStatus("ไม่ทราบพิกัดเป้า (raw)")
+            return
+        end
+        RE_KnifeThrow:FireServer("throw", {
+            id   = best.id,
+            from = throwFrom(character, hrp),
+            to   = to,
+        })
+        Engine.lastThrow = now
+        Engine.throws = Engine.throws + 1
+        setEngineStatus("โยน (raw) ใส่ " .. speciesName(best.speciesId)
+            .. " [" .. tostring(best.rarity) .. "] #" .. tostring(best.id)
+            .. " (ครั้งที่ " .. tostring(Engine.throws) .. ")")
+    end
+end
+
+task.spawn(function()
+    while true do
+        local now = os.clock()
+        if Engine.running then
+            local ok, err = pcall(tick, now)
+            if not ok then
+                setEngineStatus("ข้อผิดพลาดในลูป: " .. tostring(err))
+            end
+        end
+        task.wait(CONFIG.POLL_RATE)
+    end
+end)
+
+--══════════════════════ ระบบฝึกปามีดอัตโนมัติ (แท่นหุ่นฝึก) ═══════════════════
+-- ยืนบนแท่น _Treadmill → เซิร์ฟเวอร์เชื่อมเรากับแท่น (OnTreadmill) → เกมปามีดใส่
+-- หุ่นเองตามนาฬิกาเซิร์ฟเวอร์ (TapBoostClock) → เราทำหน้าที่ ยืนค้าง + รับบูสต์
+-- แตะ xN ให้เองเมื่อเกมเสนอ (TreadmillTapOffer) + ลงจากแท่นเมื่อปิดสวิตช์
+local PRACTICE = {
+    enabled      = false,
+    stands       = nil,     -- แคชรายการแท่นที่สแกนเจอ
+    standsAt     = 0,       -- เวลาที่สแกนแท่นครั้งล่าสุด
+    lastTeleport = 0,       -- กันวาร์ปถี่เกิน
+    lastOffer    = nil,     -- offer id ล่าสุดที่รับไปแล้ว (กันรับซ้ำ)
+    offers       = 0,       -- นับจำนวนบูสต์ที่รับ
+}
+
+-- [v1.5 แก้วาปผิดฐาน] หาเจ้าของของแท่น: ขึ้นไปหาพาเรนต์ที่มี attribute
+-- "OwnerUserId" (เซิร์ฟเวอร์ตั้งให้โมเดลฐาน/สกายบาร์ เช่น Workspace.Bases.Base1)
+local function standOwnerId(inst)
+    local node = inst
+    while node and node ~= Workspace do
+        local owner = node:GetAttribute("OwnerUserId")
+        if typeof(owner) == "number" then
+            return owner, node
+        end
+        node = node.Parent
+    end
+    return nil, nil
+end
+
+-- สแกนหาแท่นฝึก **ของเราเท่านั้น** (Model "_Treadmill" → Part "Root" = จุดยืน)
+-- โครงสร้างเกม: Workspace > Folder "Bases" > Model "Base1/2/3..." > "_Treadmill"
+-- เอาเฉพาะแท่นที่อยู่ใต้ฐาน/สกายบาร์ของตัวเอง (OwnerUserId == UserId ของเรา)
+-- แท่นของคนอื่นไม่ถูกนับเลย สคริปต์จึงไม่มีทางวาปไปสกายบาร์คนอื่น
+local function listStands(force)
+    local now = os.clock()
+    if PRACTICE.stands and not force and (now - PRACTICE.standsAt) < CONFIG.STAND_REFRESH then
+        return PRACTICE.stands
+    end
+    local out = {}
+    pcall(function()
+        for _, inst in ipairs(Workspace:GetDescendants()) do
+            if inst:IsA("Model") and inst.Name == "_Treadmill" then
+                local root = inst:FindFirstChild("Root")
+                if root and root:IsA("BasePart") then
+                    local ownerId, ownerModel = standOwnerId(inst)
+                    if ownerId == LocalPlayer.UserId then
+                        table.insert(out, { model = inst, root = root, base = ownerModel })
+                    end
+                end
+            end
+        end
+    end)
+    PRACTICE.stands   = out
+    PRACTICE.standsAt = now
+    return out
+end
+
+-- แท่นของเรา (listStands กรองไว้แล้วว่าเป็นแท่นบนฐาน/สกายบาร์ตัวเองเท่านั้น)
+local function nearestStand(pos)
+    local best, bestDist = nil, math.huge
+    for _, s in ipairs(listStands(false)) do
+        local d = (s.root.Position - pos).Magnitude
+        if d < bestDist then
+            best, bestDist = s, d
+        end
+    end
+    return best
+end
+
+-- จังหวะปาถัดไปจากนาฬิกาเซิร์ฟเวอร์ (เลียนแบบ TapBoostClock จาก dump)
+-- คืนค่า (เวลารออีกกี่วิ, ตัวคูณความเร็ว) หรือ nil ถ้าคำนวณไม่ได้
+local function tapClockInfo()
+    local prog = ContentConfig and ContentConfig.Progression
+    if not prog or typeof(prog.StepInterval) ~= "number" then
+        return nil
+    end
+    local cycle = prog.StepInterval * math.max(1, math.floor(prog.RepsPerThrow or 1))
+    local lead  = prog.ThrowLead or 0.4
+    local now   = Workspace:GetServerTimeNow()
+    local from  = LocalPlayer:GetAttribute("TapBoostFrom")
+    local untilAt = LocalPlayer:GetAttribute("TapBoostUntil")
+    if typeof(from) == "number" and typeof(untilAt) == "number"
+       and from < untilAt and now >= from and now < untilAt then
+        local speed = 1
+        if type(prog.TapBoost) == "table" then
+            speed = math.max(1, math.floor(prog.TapBoost.Speed or 1))
+        end
+        local dt  = cycle / speed
+        local hit = from + math.floor((now - from) / dt) * dt + lead / speed
+        if hit < now then
+            hit = hit + dt
+        end
+        return hit - now, speed
+    end
+    local hit = math.floor((now + lead) / cycle) * cycle
+    if hit - now < 0 then
+        hit = hit + cycle
+    end
+    return hit - now, 1
+end
+
+-- ฉลากบูสต์/จังหวะปา ของระบบฝึก
+local function setPracticeInfo(now)
+    if not UIPBoost then return end
+    local from    = LocalPlayer:GetAttribute("TapBoostFrom")
+    local untilAt = LocalPlayer:GetAttribute("TapBoostUntil")
+    local serverNow = Workspace:GetServerTimeNow()
+    if typeof(from) == "number" and typeof(untilAt) == "number"
+       and from < untilAt and serverNow < untilAt then
+        UIPBoost:SetValue("เหลือ " .. string.format("%.0f", untilAt - serverNow) .. " วิ")
+    else
+        UIPBoost:SetValue("ไม่มีบูสต์ (รอเกมเสนอ)")
+    end
+    local info = tapClockInfo()
+    if info then
+        UIPNext:SetValue("อีกประมาณ " .. string.format("%.1f", math.max(0, info[1])) .. " วิ")
+    else
+        UIPNext:SetValue("—")
+    end
+    if UIPGrabbed then
+        UIPGrabbed:SetValue(tostring(PRACTICE.offers) .. " ครั้ง")
+    end
+end
+
+local function practiceTick(now)
+    local character = LocalPlayer.Character
+    local humanoid  = character and character:FindFirstChildOfClass("Humanoid")
+    local hrp       = character and character:FindFirstChild("HumanoidRootPart")
+    if not (character and humanoid and hrp and humanoid.Health > 0) then
+        setPracticeStatus("รอตัวละคร...")
+        return
+    end
+
+    local onTread = LocalPlayer:GetAttribute("OnTreadmill") == true
+
+    -- รับบูสต์แตะ xN ให้เอง (เหมือนกดปุ่มแตะของเกมเอง)
+    if RE_TreadmillTap and onTread then
+        local offer  = LocalPlayer:GetAttribute("TreadmillTapOffer")
+        local endsAt = LocalPlayer:GetAttribute("TreadmillTapOfferEndsAt")
+        if type(offer) == "number" and offer ~= PRACTICE.lastOffer
+           and typeof(endsAt) == "number" and endsAt > Workspace:GetServerTimeNow() then
+            pcall(function() RE_TreadmillTap:FireServer(offer) end)
+            PRACTICE.lastOffer = offer
+            PRACTICE.offers    = PRACTICE.offers + 1
+        end
+    end
+
+    if not onTread then
+        -- ยังไม่ได้ยืนบนแท่น → หาแท่นใกล้สุดแล้วพาไป (เว้นจังหวะกันวาร์ปรัว)
+        local stand = nearestStand(hrp.Position)
+        if not stand then
+            setPracticeStatus("ไม่พบแท่นฝึกบนสกายบาร์ของคุณ — ต้องเป็นเจ้าของฐานก่อน (สคริปต์ไม่วาปไปสกายบาร์คนอื่น) สแกนใหม่ทุก 10 วิ")
+            if UIPBoost then UIPBoost:SetValue("—") end
+            if UIPNext then UIPNext:SetValue("—") end
+            return
+        end
+        if now - PRACTICE.lastTeleport >= CONFIG.STAND_RETRY then
+            PRACTICE.lastTeleport = now
+            -- หันหน้าเข้าหาหุ่น (Dummy) ถ้าหาเจอ
+            local lookAt = stand.root.Position + stand.root.CFrame.LookVector
+            local dummy  = stand.model:FindFirstChild("Dummy")
+            if dummy then
+                local chest = dummy:FindFirstChild("Chest") or dummy:FindFirstChild("Head")
+                if chest and chest:IsA("BasePart") then
+                    local d = chest.Position - stand.root.Position
+                    d = Vector3.new(d.X, 0, d.Z)
+                    if d.Magnitude > 0.1 then
+                        lookAt = stand.root.Position + d.Unit
+                    end
+                end
+            end
+            pcall(function()
+                hrp.CFrame = CFrame.lookAt(stand.root.Position, lookAt)
+            end)
+            setPracticeStatus("กำลังพาไปยืนบนแท่นฝึก (" .. string.format("%.0f", (stand.root.Position - hrp.Position).Magnitude) .. " studs)")
+        end
+        return
+    end
+
+    -- ยืนบนแท่นแล้ว: เกมปาให้เอง เราแค่เติมมีดถ้าหลุดมือ + โชว์สถานะ
+    if not autoEquipKnife(character, humanoid) then
+        setPracticeStatus("ยืนบนแท่นฝึกแล้ว — แต่ไม่มีมีด (Knife) ในตัว/กระเป๋า")
+    else
+        setPracticeStatus("ยืนบนแท่นฝึก — เกมปาให้อัตโนมัติ (ห้ามเดินออก)")
+    end
+    setPracticeInfo(now)
+end
+
+-- เปิด/ปิดระบบฝึกปามีด (สวิตช์ใน UI เท่านั้น — ไม่มีคีย์ลัด)
+local function setPracticeEnabled(on)
+    PRACTICE.enabled = (on == true)
+    if on then
+        PRACTICE.lastTeleport = 0
+        PRACTICE.lastOffer    = nil
+        listStands(true)
+        setPracticeStatus("กำลังหาแท่นฝึก...")
+    else
+        if LocalPlayer:GetAttribute("OnTreadmill") == true and RE_ExitTreadmill then
+            pcall(function() RE_ExitTreadmill:FireServer() end)
+        end
+        setPracticeStatus("ปิดแล้ว — ลงจากแท่นฝึก")
+        if UIPBoost then UIPBoost:SetValue("—") end
+        if UIPNext then UIPNext:SetValue("—") end
+        if UIPGrabbed then UIPGrabbed:SetValue(tostring(PRACTICE.offers) .. " ครั้ง") end
+    end
+end
+
+task.spawn(function()
+    while true do
+        local now = os.clock()
+        if PRACTICE.enabled then
+            local ok, err = pcall(practiceTick, now)
+            if not ok then
+                setPracticeStatus("ข้อผิดพลาด: " .. tostring(err))
+            end
+        end
+        task.wait(CONFIG.PRACTICE_POLL)
+    end
+end)
+
+--──────── [v1.6] มีดที่ดีที่สุด (ซื้อ+สวม) + อัปเกรดสกายบาร์อัตโนมัติ ────────
+-- กลไกจาก dump ทั้งหมด:
+--   • มีดผูกกับเหยื่อ (Shared.Game.KnifeCatalog.byBait) — ร้านเหยื่อคือร้านมีด
+--   • ซื้อ/สวม: BaitAction (RemoteFunction) :InvokeServer("Buy"/"Equip", baitId)
+--     คืน {ok=true} หรือ {ok=false, reason="NotEnoughMoney"|"Owned"|...}
+--   • สถานะผู้เล่น: Shared.Game.Data.client() → { coins, foodsOwned, equippedFood, ... }
+--   • Bait.bestToBuy(state) = เหยื่อ/มีดที่ดีที่สุดที่เงินซื้อได้ (โค้ดของเกมเอง)
+--   • อัปเกรดสกายบาร์ (แท่นหุ่นฝึกบนสกายบาร์ — tutorial เรียกขั้นนี้ว่า UpgradeBar
+--     "Upgrade your dummy"): ProgressionAction:FireServer("UpgradeTreadmill")
+--     ราคา = attribute TreadmillUpgradeCost บนโมเดลฐาน (server ตั้งให้), ล็อกถ้า TreadmillUnlocked ~= true
+local RE_ProgressionAction = Remotes and Remotes:FindFirstChild("ProgressionAction")
+local RE_BaitAction        = Remotes and Remotes:FindFirstChild("BaitAction")
+local RE_IndexAction       = Remotes and Remotes:FindFirstChild("IndexAction")
+local RE_ChristmasAction   = Remotes and Remotes:FindFirstChild("ChristmasAction")
+
+-- [แก้ v1.6.1] Data.client ไม่ใช่ function แต่เป็น "Value object" (ตารางที่เรียกได้ผ่าน __call
+-- ของ package dataservicetyped) — เดิมเช็ค type() == "function" จึงล้มเหลวและอ่านเงินไม่ได้เลย
+-- โหลดแบบไม่บล็อก (task.spawn + ลองซ้ำ) เพื่อไม่ให้ UI ค้างถ้าโมดูลยังไม่พร้อม
+local BaitMod, CatalogMod, BaitsList, AnimalsCfg, DataClient = nil, nil, nil, nil, nil
+local XmasMod, LiveEventsMod = nil, nil -- [v1.8] โมดูลอีเวนต์คริสต์มาสสำหรับ Advent Calendar
+local ModsReady = false
+
+task.spawn(function()
+    while not ModsReady do
+        local shared = ReplicatedStorage:FindFirstChild("Shared")
+        local gameFolder = shared and shared:FindFirstChild("Game")
+        if gameFolder then
+            local ok3, d = pcall(function() return require(gameFolder:WaitForChild("Data", 5)) end)
+            if ok3 and type(d) == "table" and (type(d.client) == "function" or type(d.client) == "table") then
+                DataClient = d.client
+            end
+            local ok, b = pcall(function() return require(gameFolder:WaitForChild("Bait", 5)) end)
+            if ok and type(b) == "table" then BaitMod = b end
+            local ok2, c = pcall(function() return require(gameFolder:WaitForChild("KnifeCatalog", 5)) end)
+            if ok2 and type(c) == "table" then CatalogMod = c end
+            local ok4, cc = pcall(function() return require(gameFolder:WaitForChild("ContentConfig", 5)) end)
+            if ok4 and type(cc) == "table" and typeof(cc.Baits) == "table" then
+                BaitsList = {}
+                for _, def in ipairs(cc.Baits) do
+                    if typeof(def) == "table" and typeof(def.Id) == "string" then
+                        table.insert(BaitsList, def) -- เรียงตามลำดับร้าน: ถูก → แพง (ดีที่สุดอยู่ท้าย)
+                    end
+                end
+            end
+            -- [v1.7] คตาล็อกสัตว์สำหรับดัชนี: { [speciesId] = { DisplayName, IndexReward = { Cash = n }, ... } }
+            if ok4 and type(cc) == "table" and typeof(cc.Animals) == "table" then
+                AnimalsCfg = cc.Animals
+            end
+            -- [v1.8] โมดูลอีเวนต์คริสต์มาส: DOORS/BIG_DOOR/doorsOpen/doorOpensAt + LiveEvents.now/isOn
+            local ok5, xm = pcall(function() return require(gameFolder:WaitForChild("Christmas", 5)) end)
+            if ok5 and type(xm) == "table" and type(xm.BIG_DOOR) == "number" and type(xm.doorsOpen) == "function" then
+                XmasMod = xm
+            end
+            local ok6, le = pcall(function() return require(gameFolder:WaitForChild("LiveEvents", 5)) end)
+            if ok6 and type(le) == "table" and type(le.now) == "function" then
+                LiveEventsMod = le
+            end
+        end
+        -- ต้องมีข้อมูลผู้เล่น + ราคาอย่างน้อยหนึ่งแหล่ง (โมดูล Bait ของเกม หรือ ContentConfig สำรอง)
+        ModsReady = (DataClient ~= nil) and ((BaitMod ~= nil) or (BaitsList ~= nil))
+        if not ModsReady then
+            task.wait(5)
+        end
+    end
+end)
+
+-- ลำดับของ bait ในร้าน (1 = พื้นฐานสุด); ใช้โมดูลเกมก่อน ถ้าไม่ได้ใช้ลำดับใน ContentConfig
+local function baitIndexOf(id)
+    if id == nil then return nil end
+    if BaitMod and BaitMod.get then
+        local ok, _, idx = pcall(BaitMod.get, id)
+        if ok and typeof(idx) == "number" then
+            return idx
+        end
+    end
+    if BaitsList then
+        for i, def in ipairs(BaitsList) do
+            if def.Id == id then
+                return i
+            end
+        end
+    end
+    return nil
+end
+
+-- ราคาของ bait (nil = ปิดขาย) — Bait.price ของเกมครอบคลุม homeArea/ปิดขาย ใช้ก่อนเสมอ
+local function baitPrice(id, idx)
+    if BaitMod and BaitMod.price then
+        local ok, price = pcall(BaitMod.price, id)
+        if ok then
+            return price
+        end
+    end
+    if BaitsList and idx and BaitsList[idx] then
+        if idx == 1 then
+            return 0 -- เหยื่อแรกฟรี (สูตรเดียวกับ Bait.price ของเกม)
+        end
+        local p = BaitsList[idx].Price
+        if typeof(p) == "number" then
+            return p
+        end
+    end
+    return nil
+end
+
+-- มีดที่ดีที่สุดที่เงินพอซื้อ: ใช้ Bait.bestToBuy ของเกมถ้าโหลดได้ ไม่งั้นเลียนแบบจากราคาใน ContentConfig
+local function computeBestToBuy(state, coins)
+    if BaitMod and BaitMod.bestToBuy then
+        local ok, best = pcall(BaitMod.bestToBuy, state)
+        if ok then
+            return best
+        end
+        return nil
+    end
+    if not BaitsList then
+        return nil
+    end
+    local bestOwned = 1
+    local foods = state and state.foodsOwned
+    if typeof(foods) == "table" then
+        for id in pairs(foods) do
+            if foods[id] == true then
+                local idx = baitIndexOf(id)
+                if idx and idx > bestOwned then
+                    bestOwned = idx
+                end
+            end
+        end
+    end
+    local best
+    for i = bestOwned + 1, #BaitsList do
+        local price = baitPrice(BaitsList[i].Id, i)
+        if price and price <= coins then
+            best = BaitsList[i].Id -- เก็บตัวแพงสุดที่ซื้อไหว = ดีที่สุด
+        end
+    end
+    return best
+end
+
+-- มีดที่สวมอยู่ตอนนี้ (equippedFood; ถ้าไม่ระบุ = ตัวแรกของร้าน ตาม Bait.equipped ของเกม)
+local function equippedBaitId(state)
+    if BaitMod and BaitMod.equipped then
+        local ok, eq = pcall(BaitMod.equipped, state)
+        if ok then
+            return eq
+        end
+    end
+    local eq = state and state.equippedFood
+    if typeof(eq) == "string" then
+        return eq
+    end
+    if BaitsList and BaitsList[1] then
+        return BaitsList[1].Id
+    end
+    return nil
+end
+
+-- ชื่อมีดที่อ่านง่าย จาก baitId ผ่านคตาล็อกของเกม (KnifeCatalog)
+local function knifeName(baitId)
+    if CatalogMod and CatalogMod.byBait and baitId then
+        local ok, k = pcall(CatalogMod.byBait, baitId)
+        if ok and k and k.DisplayName then
+            return k.DisplayName
+        end
+    end
+    return baitId or "—"
+end
+
+-- จัดรูปเลขเงิน (เกมมีเงินหลักล้านถึง 1e21+)
+local function fmtCash(n)
+    if typeof(n) ~= "number" then return "?" end
+    if n >= 1e15 then
+        local exp = math.floor(math.log10(n))
+        return string.format("%.2fe%d", n / (10 ^ exp), exp)
+    end
+    local s = tostring(math.floor(n + 0.5))
+    s = s:reverse():gsub("(%d%d%d)", "%1,"):reverse()
+    return (s:gsub("^,", ""))
+end
+
+-- อ่านเงินจาก state (กัน state.coins เป็น Value object ที่ต้องเรียกเป็นฟังก์ชัน)
+local function readCoins(state)
+    if typeof(state) ~= "table" then
+        return nil
+    end
+    local c = state.coins
+    if typeof(c) == "number" then
+        return c
+    end
+    if c ~= nil then
+        local ok, v = pcall(function() return c() end)
+        if ok and typeof(v) == "number" then
+            return v
+        end
+    end
+    return nil
+end
+
+-- สถานะผู้เล่น (coins / foodsOwned / equippedFood): เรียก Data.client() แบบเดียวกับที่เกมทำ (pcall กันทุกกรณี)
+local function getPlayerState()
+    if not DataClient then
+        return nil
+    end
+    local ok, state = pcall(function() return DataClient() end)
+    if ok and typeof(state) == "table" then
+        return state
+    end
+    return nil
+end
+
+-- โมเดลฐานของเรา — ใช้แหล่งเดียวกับเกม (Workspace.Map.Bases + OwnerUserId) ก่อน
+-- แล้วค่อยใช้แท่นฝึกที่สแกนไว้เป็นทางสำรอง
+local function myBaseForUpgrade()
+    local map = Workspace:FindFirstChild("Map")
+    local bases = map and map:FindFirstChild("Bases")
+    if bases then
+        for _, inst in ipairs(bases:GetChildren()) do
+            if inst:IsA("Model") and inst:GetAttribute("OwnerUserId") == LocalPlayer.UserId then
+                return inst
+            end
+        end
+    end
+    local stands = listStands(false)
+    if stands and stands[1] and stands[1].base then
+        return stands[1].base
+    end
+    return nil
+end
+
+--═══ ระบบที่ 1: มีดที่ดีที่สุด — ซื้อถ้าเงินพอ + สวมใส่ให้เอง (สวิตช์เดียว) ═══
+local BESTKNIFE = { enabled = false, lastTry = 0, bought = 0 }
+
+local function bestKnifeTick(now)
+    if not RE_BaitAction then
+        if UIBestKnife then UIBestKnife:SetValue("ไม่พบ Remote BaitAction") end
+        return
+    end
+    if not ModsReady then
+        if UIBestKnife then UIBestKnife:SetValue("กำลังโหลดโมดูลเกม (ร้านมีด)...") end
+        return
+    end
+    if now - BESTKNIFE.lastTry < 2.0 then return end
+    BESTKNIFE.lastTry = now
+
+    local state = getPlayerState()
+    if not state then
+        if UIBestKnife then UIBestKnife:SetValue("รอข้อมูลผู้เล่น (ยังไม่โหลดเซฟ)...") end
+        return
+    end
+    local coins = readCoins(state)
+
+    -- 1) ซื้อมีดที่ดีที่สุดที่เงินพอ (bestToBuy ของเกม / เลียนแบบจาก ContentConfig)
+    local buyReason = nil
+    local okBest, bestToBuy = pcall(computeBestToBuy, state, coins or 0)
+    if okBest and type(bestToBuy) == "string" then
+        local price = baitPrice(bestToBuy, baitIndexOf(bestToBuy))
+        local okInvoke, res = pcall(function() return RE_BaitAction:InvokeServer("Buy", bestToBuy) end)
+        if okInvoke and typeof(res) == "table" and res.ok == true then
+            BESTKNIFE.bought = BESTKNIFE.bought + 1
+            if UIBestKnife then
+                UIBestKnife:SetValue("ซื้อ " .. knifeName(bestToBuy)
+                    .. " (" .. fmtCash(price) .. " เหรียญ) — รอบที่ " .. tostring(BESTKNIFE.bought))
+            end
+            return -- ซื้อแล้ว รอรอบหน้าค่อยสวมใส่
+        end
+        buyReason = (okInvoke and typeof(res) == "table")
+            and tostring(res.reason or "ไม่ทราบสาเหตุ")
+            or "ยิง remote ไม่สำเร็จ"
+    elseif not okBest then
+        buyReason = "คำนวณราคาไม่ได้"
+    end
+
+    -- 2) สวมใส่มีดที่ดีที่สุดที่เป็นเจ้าของแล้ว (bait ลำดับสูงสุดใน foodsOwned)
+    local bestOwnedId, bestOwnedIdx = nil, 0
+    local foods = state.foodsOwned
+    if typeof(foods) == "table" then
+        for id in pairs(foods) do
+            if foods[id] == true then
+                local idx = baitIndexOf(id)
+                if idx and idx > bestOwnedIdx then
+                    bestOwnedId, bestOwnedIdx = id, idx
+                end
+            end
+        end
+    end
+    if not bestOwnedId then
+        if UIBestKnife then
+            UIBestKnife:SetValue("ยังไม่มีมีด (เงิน " .. fmtCash(coins) .. ")"
+                .. (buyReason and " · ซื้อไม่ผ่าน: " .. buyReason or ""))
+        end
+        return
+    end
+
+    local eqId = equippedBaitId(state)
+    if eqId ~= bestOwnedId then
+        local okInvoke, res = pcall(function() return RE_BaitAction:InvokeServer("Equip", bestOwnedId) end)
+        if okInvoke and typeof(res) == "table" and res.ok == true then
+            if UIBestKnife then
+                UIBestKnife:SetValue("สวมใส่ " .. knifeName(bestOwnedId) .. " แล้ว (ซื้อไป " .. tostring(BESTKNIFE.bought) .. " เล่ม)")
+            end
+            return
+        end
+        if UIBestKnife then
+            local why = (okInvoke and typeof(res) == "table")
+                and tostring(res.reason or "ไม่ทราบสาเหตุ")
+                or "ยิง remote ไม่สำเร็จ"
+            UIBestKnife:SetValue("สวม " .. knifeName(bestOwnedId) .. " ไม่ผ่าน: " .. why)
+        end
+        return
+    end
+    if UIBestKnife then
+        UIBestKnife:SetValue("สวมอยู่: " .. knifeName(bestOwnedId)
+            .. " · เงิน " .. fmtCash(coins)
+            .. (buyReason and " · ซื้อไม่ผ่าน: " .. buyReason or ""))
+    end
+end
+
+--═══ ระบบที่ 2: อัปเกรดสกายบาร์อัตโนมัติ (แท่นหุ่นฝึกบนสกายบาร์ — ถ้าเงินพอ) ═══
+-- เกมเรียกแท่นหุ่นฝึกนี้ว่า "Bar" (tutorial: GetOnBar / UpgradeBar = "Upgrade your dummy")
+-- ระดับ/ราคา = attribute TreadmillLevel / TreadmillUpgradeCost บนฐาน, คำสั่ง = UpgradeTreadmill
+local SKYBAR_UP = { enabled = false, lastTry = 0, done = 0 }
+
+local function skybarTick(now)
+    if not RE_ProgressionAction then
+        if UISkybar then UISkybar:SetValue("ไม่พบ Remote ProgressionAction") end
+        return
+    end
+    if now - SKYBAR_UP.lastTry < 2.5 then return end
+    SKYBAR_UP.lastTry = now
+
+    local base = myBaseForUpgrade()
+    if not base then
+        if UISkybar then UISkybar:SetValue("ต้องเป็นเจ้าของฐาน/สกายบาร์ก่อน") end
+        return
+    end
+    if base:GetAttribute("TreadmillUnlocked") ~= true then
+        if UISkybar then UISkybar:SetValue("แท่นฝึกบนสกายบาร์ยังไม่ปลดล็อก — ต้องอัปเกรดฐาน (Pen) ที่ป้ายฐานก่อน") end
+        return
+    end
+
+    local level = base:GetAttribute("TreadmillLevel") or 1
+    local cost  = base:GetAttribute("TreadmillUpgradeCost")
+    if typeof(cost) ~= "number" then
+        if UISkybar then UISkybar:SetValue("อัปเกรดสกายบาร์สุดแล้ว (Lv." .. tostring(level) .. ")") end
+        return
+    end
+
+    local state = getPlayerState()
+    local coins = readCoins(state)
+    if coins == nil then
+        if UISkybar then
+            UISkybar:SetValue("Lv." .. tostring(level) .. " · ราคา " .. fmtCash(cost)
+                .. " — อ่านเงินไม่ได้ ลองใหม่รอบหน้า")
+        end
+        return
+    end
+    if coins < cost then
+        if UISkybar then
+            UISkybar:SetValue("Lv." .. tostring(level) .. " → ต้องใช้ " .. fmtCash(cost)
+                .. " (มี " .. fmtCash(coins) .. ") — รอเงินพอ")
+        end
+        return
+    end
+
+    local ok = pcall(function() RE_ProgressionAction:FireServer("UpgradeTreadmill") end)
+    if ok then
+        SKYBAR_UP.done = SKYBAR_UP.done + 1
+        if UISkybar then
+            UISkybar:SetValue("ส่งคำสั่งอัปเกรดสกายบาร์ Lv." .. tostring(level + 1)
+                .. " แล้ว (ครั้งที่ " .. tostring(SKYBAR_UP.done) .. ")")
+        end
+    else
+        if UISkybar then UISkybar:SetValue("ยิงคำสั่งอัปเกรดไม่สำเร็จ — ลองรอบหน้า") end
+    end
+end
+
+--═══ ระบบที่ 3: รับรางวัลดัชนีสัตว์อัตโนมัติ (ป้าย "!" = ค้นพบแล้วแต่ยังไม่ได้รับ) ═══
+-- กลไกจาก dump (HudController หน้าดัชนี):
+--   • RemoteEvent Remotes.IndexAction
+--   • ปุ่ม "รับทั้งหมด (N)!" ของเกมยิงแค่ IndexAction:FireServer("ClaimAll") — ไม่ต้องเปิดหน้าดัชนี
+--   • เงื่อนไขรับได้ต่อตัว: discoveredSpecies[id] == true และ claimedIndexRewards[id] ~= true
+--     (สองฟิลด์นี้อยู่ในข้อมูลผู้เล่น Data.client() เช่นเดียวกับ coins/foodsOwned)
+--   • รางวัลเงินต่อตัว: ContentConfig.Animals[id].IndexReward.Cash (เช่น $400 ตามภาพ)
+local INDEXR = { enabled = false, lastTry = 0, rounds = 0 }
+
+-- นับรางวัลดัชนีที่ยังรับไม่ได้ + รวมเงินรางวัลโดยประมาณ (คืน nil ถ้าอ่าน state ไม่ได้)
+local function indexPending(state)
+    if typeof(state) ~= "table" then
+        return nil, nil
+    end
+    local disc = state.discoveredSpecies
+    if typeof(disc) ~= "table" then
+        disc = {}
+    end
+    local claimed = state.claimedIndexRewards
+    if typeof(claimed) ~= "table" then
+        claimed = {}
+    end
+    local pending, cash = 0, 0
+    for id in pairs(disc) do
+        if disc[id] == true and claimed[id] ~= true then
+            pending = pending + 1
+            local def = AnimalsCfg and AnimalsCfg[id]
+            local reward = def and def.IndexReward
+            if typeof(reward) == "table" and typeof(reward.Cash) == "number" then
+                cash = cash + reward.Cash
+            end
+        end
+    end
+    return pending, cash
+end
+
+local function indexTick(now)
+    if not RE_IndexAction then
+        if UIIndex then UIIndex:SetValue("ไม่พบ Remote IndexAction") end
+        return
+    end
+    if now - INDEXR.lastTry < 3.0 then return end
+    INDEXR.lastTry = now
+
+    local state = getPlayerState()
+    if not state then
+        if UIIndex then UIIndex:SetValue("รอข้อมูลผู้เล่น (ยังไม่โหลดเซฟ)...") end
+        return
+    end
+
+    local pending, cash = indexPending(state)
+    if pending == nil then
+        if UIIndex then UIIndex:SetValue("อ่านข้อมูลดัชนีไม่ได้ — ลองใหม่รอบหน้า") end
+        return
+    end
+    if pending == 0 then
+        if UIIndex then
+            UIIndex:SetValue("รับครบแล้ว — รอค้นพบสัตว์ใหม่ (รับไปแล้ว " .. tostring(INDEXR.rounds) .. " ครั้ง)")
+        end
+        return
+    end
+
+    -- เหมือนกดปุ่ม "รับทั้งหมด (N)!" ในหน้าดัชนีของเกมเอง
+    local ok = pcall(function() RE_IndexAction:FireServer("ClaimAll") end)
+    if ok then
+        INDEXR.rounds = INDEXR.rounds + 1
+        if UIIndex then
+            UIIndex:SetValue("รับรางวัล " .. tostring(pending) .. " รายการ"
+                .. (cash > 0 and " (~$" .. fmtCash(cash) .. ")" or "")
+                .. " — ครั้งที่ " .. tostring(INDEXR.rounds))
+        end
+    else
+        if UIIndex then UIIndex:SetValue("ยิงคำสั่งรับรางวัลไม่สำเร็จ — ลองรอบหน้า") end
+    end
+end
+
+--═══ ระบบที่ 4: รับรางวัล Advent Calendar อัตโนมัติ (ปุ่ม "OPEN!" ในหน้าปฏิทินคริสต์มาส) ═══
+-- กลไกจาก dump (ChristmasController + Shared.Game.Christmas):
+--   • RemoteFunction Remotes.ChristmasAction — เปิดประตู = ChristmasAction:InvokeServer("Door", day)
+--     คืน {ok=true} (เหมือนกดปุ่ม OPEN! เอง; BIG DOOR = ประตูวันสุดท้าย index #DOORS ใช้วิธีเดียวกัน)
+--   • สถานะ = Data.client().christmas.doors — dict key เป็น string: doors["21"] == true = เปิดแล้ว
+--   • ประตูที่ "รับได้" = ยังไม่เปิด ∧ วันที่ ≤ doorsOpen(now, eventOn) (สูตรเดียวกับป้าย OPEN!)
+--     now = LiveEvents.now("Christmas2026") ตามโมดูลของเกม
+local ADVENT = { enabled = false, lastTry = 0, opened = 0 }
+
+-- รายการประตูที่เปิดได้แต่ยังไม่เปิด + จำนวนที่เปิดแล้ว (คืน nil ถ้ายังโหลดโมดูลไม่ได้)
+local function adventPending(state)
+    if typeof(state) ~= "table" or not (XmasMod and LiveEventsMod) then
+        return nil, nil
+    end
+    local saved = state.christmas
+    if typeof(saved) ~= "table" then
+        saved = {}
+    end
+    local doors = saved.doors
+    if typeof(doors) ~= "table" then
+        doors = {}
+    end
+    local okNow, now = pcall(LiveEventsMod.now, XmasMod.EVENT_ID)
+    if not okNow or typeof(now) ~= "number" then
+        return nil, nil
+    end
+    local okOn, isOn = pcall(LiveEventsMod.isOn, XmasMod.EVENT_ID)
+    if not okOn then isOn = false end
+    local okOpen, openCount = pcall(XmasMod.doorsOpen, now, isOn)
+    if not okOpen or typeof(openCount) ~= "number" then
+        return nil, nil
+    end
+    local pending, openedTotal = {}, 0
+    for d = 1, XmasMod.BIG_DOOR do
+        if doors[tostring(d)] == true then
+            openedTotal = openedTotal + 1
+        elseif d <= openCount then
+            table.insert(pending, d) -- เปิดได้แล้วแต่ยังไม่กด (ป้าย OPEN!)
+        end
+    end
+    return pending, openedTotal
+end
+
+local function adventTick(now)
+    if not RE_ChristmasAction then
+        if UIAdvent then UIAdvent:SetValue("ไม่พบ Remote ChristmasAction") end
+        return
+    end
+    if now - ADVENT.lastTry < 5.0 then return end
+    ADVENT.lastTry = now
+
+    local state = getPlayerState()
+    if not state then
+        if UIAdvent then UIAdvent:SetValue("รอข้อมูลผู้เล่น (ยังไม่โหลดเซฟ)...") end
+        return
+    end
+
+    local pending, openedTotal = adventPending(state)
+    if pending == nil then
+        if UIAdvent then UIAdvent:SetValue("กำลังโหลดโมดูลอีเวนต์คริสต์มาส...") end
+        return
+    end
+    if #pending == 0 then
+        if UIAdvent then
+            UIAdvent:SetValue("รับครบแล้ววันนี้ (เปิดไป " .. tostring(openedTotal)
+                .. "/" .. tostring(XmasMod.BIG_DOOR) .. " ประตู) — รอวันใหม่")
+        end
+        return
+    end
+
+    -- กดทีละประตูเหมือนปุ่ม OPEN! ของเกม (server ตรวจสิทธิ์เอง ประตูที่ยังล็อกจะถูกปฏิเสธ)
+    local okCount = 0
+    for _, d in ipairs(pending) do
+        local okInv, res = pcall(function() return RE_ChristmasAction:InvokeServer("Door", d) end)
+        if okInv and typeof(res) == "table" and res.ok == true then
+            okCount = okCount + 1
+        end
+    end
+    if okCount > 0 then
+        ADVENT.opened = ADVENT.opened + okCount
+        if UIAdvent then
+            UIAdvent:SetValue("เปิดประตู Advent ไป " .. tostring(okCount)
+                .. " บาน — รวม " .. tostring(ADVENT.opened) .. " บาน")
+        end
+    else
+        if UIAdvent then UIAdvent:SetValue("ประตูยังล็อกอยู่ — รอวันใหม่") end
+    end
+end
+
+-- ลูปเดียวจัดการทั้งสี่ระบบ (แต่ละระบบมีเว้นจังหวะของตัวเอง)
+task.spawn(function()
+    while true do
+        local now = os.clock()
+        if BESTKNIFE.enabled then
+            local ok, err = pcall(bestKnifeTick, now)
+            if not ok and UIBestKnife then
+                UIBestKnife:SetValue("ข้อผิดพลาด: " .. tostring(err))
+            end
+        end
+        if SKYBAR_UP.enabled then
+            local ok, err = pcall(skybarTick, now)
+            if not ok and UISkybar then
+                UISkybar:SetValue("ข้อผิดพลาด: " .. tostring(err))
+            end
+        end
+        if INDEXR.enabled then
+            local ok, err = pcall(indexTick, now)
+            if not ok and UIIndex then
+                UIIndex:SetValue("ข้อผิดพลาด: " .. tostring(err))
+            end
+        end
+        if ADVENT.enabled then
+            local ok, err = pcall(adventTick, now)
+            if not ok and UIAdvent then
+                UIAdvent:SetValue("ข้อผิดพลาด: " .. tostring(err))
+            end
+        end
+        task.wait(1.0)
+    end
+end)
+
+--────────────────────────────── UI หลัก (OasisUI) ───────────────────────
+local Window = Oasis:CreateWindow({
+    Title    = "K_1 HUB",
+    Subtitle = "โยนมีดหาสัตว์หายากที่สุด + ฝึกปามีดอัตโนมัติ",
+    Icon     = "crosshair",
+    Folder   = "K_1_HUB",
+    GuiName  = "K_1_HUB",
+})
+UI.window = Window
+
+-- ตารางแปลงค่า dropdown -> ค่าเอนจิน
+local MODE_MAP = {
+    ["Rarity (หายากสุด)"]     = "Rarity",
+    ["Income (รายได้สูงสุด)"] = "Income",
+    ["Distance (ใกล้สุด)"]    = "Distance",
+}
+local MINRARITY_MAP = {
+    ["ทั้งหมด (หายากสุดที่มี)"] = nil,
+}
+for _, name in ipairs(RARITY_LIST) do
+    if name ~= "Common" then
+        MINRARITY_MAP[name .. " ขึ้นไป"] = RARITY_FALLBACK[name]
+    end
+end
+-- [v1.6] ลบ ENGINE_MAP / เมนูเลือกเอนจินแล้ว — โยนมีดใช้เอนจินของเกมเสมอ
+
+--────────── แท็บเดียว: หลัก (แถวเดี่ยวแบบ "Fit to screen") ──────────
+-- ข้อจำกัดของ build "UI KIM (1.0)": คลาส Tab ไม่มีเมธอด Toggle/Dropdown/Slider/
+-- Label/Divider/Paragraph/Heading — แท็บรับแถวได้ผ่านการ์ดเท่านั้น จึงใช้
+-- Tab:Section(...) = การ์ดแบ่งกลุ่มที่ Toggle=false: ไม่มีสวิตช์ ไม่มีคีย์ลัด
+-- และเปิดค้างตลอด (เหมือนการ์ด "Appearance" ในเดโม OasisUI ที่แถว "Fit to
+-- screen" อยู่ข้างใน) แถวภายในทุกแถวเป็นแถวเดี่ยวแบบ "Fit to screen"
+-- ไม่มี Module ที่กดแล้วขยายออกมาเป็นฟังก์ชันปรับเพิ่ม
+local tabMain = Window:Tab({ Title = "หลัก", Icon = "crosshair" })
+
+-- การ์ดกลุ่มโยนมีด (Section = แค่แบ่งกลุ่ม ไม่มีสวิตช์)
+local throwCard = tabMain:Section({
+    Title  = "โยนมีดอัตโนมัติ",
+    Icon   = "zap",
+    Side   = "Left",
+    Opened = true,
+})
+
+throwCard:Toggle({
+    Title    = "โยนมีดอัตโนมัติ",
+    Default  = false,
+    Flag     = "AutoRare",
+    Callback = function(on)
+        Engine:setRunning(on)
+        if UI.statusEngine then
+            UI.statusEngine:SetValue(on and "เปิด — กำลังหาเป้า..." or "ปิดอยู่")
+        end
+    end,
+})
+
+throwCard:Dropdown({
+    Title    = "โหมดเลือกเป้าหมาย",
+    Values   = { "Rarity (หายากสุด)", "Income (รายได้สูงสุด)", "Distance (ใกล้สุด)" },
+    Default  = "Rarity (หายากสุด)",
+    Flag     = "TargetMode",
+    Callback = function(value)
+        Engine.mode = MODE_MAP[value] or "Rarity"
+    end,
+})
+
+throwCard:Dropdown({
+    Title    = "ความหายากขั้นต่ำ",
+    Values   = (function()
+        local vals = { "ทั้งหมด (หายากสุดที่มี)" }
+        for _, name in ipairs(RARITY_LIST) do
+            if name ~= "Common" then table.insert(vals, name .. " ขึ้นไป") end
+        end
+        return vals
+    end)(),
+    Default  = "ทั้งหมด (หายากสุดที่มี)",
+    Flag     = "MinRarity",
+    Callback = function(value)
+        Engine.minOrder = MINRARITY_MAP[value]
+    end,
+})
+
+-- [v1.5] ลบแถว "ดีเลย์ระหว่างการโยน" แล้ว — โยนต่อเนื่องไม่มีดีเลย์
+-- [v1.6] ลบแถว "โหมดเอนจินการโยน" แล้ว — โยนมีดใช้เอนจินของเกมเสมอ
+
+-- [v1.6] มีดที่ดีที่สุด: ซื้อถ้าเงินพอ + สวมใส่ให้เอง (รวมในสวิตช์เดียว)
+throwCard:Toggle({
+    Title    = "มีดที่ดีที่สุด",
+    Default  = false,
+    Flag     = "BestKnife",
+    Callback = function(on)
+        BESTKNIFE.enabled = on
+        if UIBestKnife then
+            UIBestKnife:SetValue(on and "เปิด — กำลังเช็ค..." or "ปิดอยู่")
+        end
+    end,
+})
+
+throwCard:Toggle({
+    Title    = "หยุดเมื่อกระเป๋าเต็ม",
+    Default  = true,
+    Flag     = "StopOnFull",
+    Callback = function(v) Engine.stopOnFull = v end,
+})
+
+throwCard:Divider()
+
+UI.statusEngine = throwCard:Label({ Text = "สถานะ", Value = "กำลังรอ" })
+UI.targetLabel  = throwCard:Label({ Text = "เป้าหมายปัจจุบัน", Value = "—" })
+UI.rarityLabel  = throwCard:Label({ Text = "ความหายาก", Value = "—" })
+UI.distLabel    = throwCard:Label({ Text = "ระยะทาง", Value = "—" })
+UIBestKnife     = throwCard:Label({ Text = "มีดที่ดีที่สุด", Value = "ปิดอยู่" })
+
+-- การ์ดกลุ่มฝึกปามีด (Section เช่นกัน — แถวเดี่ยวทุกแถว)
+local practiceCard = tabMain:Section({
+    Title  = "สกายบาร์ (ฝึกปามีด)",
+    Icon   = "target",
+    Side   = "Right",
+    Opened = true,
+})
+
+practiceCard:Toggle({
+    Title    = "สกายบาร์",
+    Default  = false,
+    Flag     = "AutoPractice",
+    Callback = function(on)
+        setPracticeEnabled(on)
+    end,
+})
+
+-- [v1.9] อัปเกรดสกายบาร์ (แท่นหุ่นฝึกบนสกายบาร์) อัตโนมัติถ้าเงินพอ — แทนสวิตช์ "อัปเกรดลู่วิ่ง" เดิม
+practiceCard:Toggle({
+    Title    = "อัปเกรดสกายบาร์",
+    Default  = false,
+    Flag     = "AutoSkybarUpgrade",
+    Callback = function(on)
+        SKYBAR_UP.enabled = on
+        if UISkybar then
+            UISkybar:SetValue(on and "เปิด — กำลังเช็ค..." or "ปิดอยู่")
+        end
+    end,
+})
+
+UIPStatus  = practiceCard:Label({ Text = "สถานะ", Value = "กำลังรอ" })
+UIPBoost   = practiceCard:Label({ Text = "บูสต์แตะ", Value = "—" })
+UIPNext    = practiceCard:Label({ Text = "ปาครั้งถัดไป", Value = "—" })
+UIPGrabbed = practiceCard:Label({ Text = "รับบูสต์แล้ว", Value = "0 ครั้ง" })
+UISkybar   = practiceCard:Label({ Text = "อัปเกรดสกายบาร์", Value = "ปิดอยู่" })
+
+-- [v1.7] การ์ดรับรางวัลดัชนีสัตว์
+local indexCard = tabMain:Section({
+    Title  = "รับรางวัลดัชนีสัตว์",
+    Icon   = "book",
+    Side   = "Right",
+    Opened = true,
+})
+
+indexCard:Toggle({
+    Title    = "รับรางวัลดัชนี",
+    Default  = false,
+    Flag     = "AutoIndexReward",
+    Callback = function(on)
+        INDEXR.enabled = on
+        if UIIndex then
+            UIIndex:SetValue(on and "เปิด — กำลังเช็ค..." or "ปิดอยู่")
+        end
+    end,
+})
+
+UIIndex = indexCard:Label({ Text = "รางวัลดัชนีสัตว์", Value = "ปิดอยู่" })
+
+-- [v1.8] การ์ดรับรางวัล Advent Calendar
+local adventCard = tabMain:Section({
+    Title  = "รับรางวัล Advent Calendar",
+    Icon   = "gift",
+    Side   = "Right",
+    Opened = true,
+})
+
+adventCard:Toggle({
+    Title    = "รับรางวัล Advent Calendar",
+    Default  = false,
+    Flag     = "AutoAdvent",
+    Callback = function(on)
+        ADVENT.enabled = on
+        if UIAdvent then
+            UIAdvent:SetValue(on and "เปิด — กำลังเช็ค..." or "ปิดอยู่")
+        end
+    end,
+})
+
+UIAdvent = adventCard:Label({ Text = "สถานะ", Value = "ปิดอยู่" })
+
+-- [v1.8] ลบการ์ด "วิธีใช้ย่อ" ออกตามที่ขอ — ทุกฟังก์ชันมีฉลากสถานะกำกับในตัวเองแล้ว
+
+Oasis:OnUnload(function()
+    Engine.running   = false
+    PRACTICE.enabled = false
+    stopStage()
+    if LocalPlayer:GetAttribute("OnTreadmill") == true and RE_ExitTreadmill then
+        pcall(function() RE_ExitTreadmill:FireServer() end)
+    end
+end)
+
+print("[K_1 HUB v1.9] โหลดสำเร็จ — โยนมีด / สกายบาร์ / มีดที่ดีที่สุด / อัปเกรดสกายบาร์ / ดัชนีสัตว์ / Advent Calendar อัตโนมัติทั้งหมด")
