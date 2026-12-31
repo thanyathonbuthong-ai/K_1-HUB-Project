@@ -1551,6 +1551,7 @@ do
     local markers = {}
     local frozenRoot
     local tried = {}
+    local deliverDistance = 12 -- ระยะวาปหน้าบูธ (ห่างจากขอบโซนส่งของขวัญ) ปรับได้จาก slider
 
     local markerFolder = Instance.new("Folder")
     markerFolder.Name = "EventMarkers"
@@ -1668,7 +1669,7 @@ do
         return fallback
     end
 
-    local function walkInto(controller, center, going)
+    local function walkInto(controller, center, going, maxTime)
         local movement = gameController("MovementController")
         local char = LocalPlayer.Character
         local root = char and char:FindFirstChild("HumanoidRootPart")
@@ -1690,7 +1691,7 @@ do
 
         local started = os.clock()
         pcall(function()
-            while on.collect and root.Parent and going() and os.clock() - started < 6 do
+            while on.collect and root.Parent and going() and os.clock() - started < (maxTime or 6) do
                 local _, dist = heading()
                 if dist < 1.5 then break end
                 if not movement then humanoid:MoveTo(center) end
@@ -1705,22 +1706,96 @@ do
         end
     end
 
+    -- ทิศ "หน้า" ของจุดส่งของขวัญ (จาก dump ของเกม: Map.GiftsGive เป็น Folder ที่มี Zone = วงแหวนส่งของ
+    -- และ Fx.Inside = ตัวเต็นท์บูธที่มี hitbox ล่องหน เดินเข้าไปไม่ได้) → ด้าน "หน้า" คือฝั่งตรงข้ามเต็นท์
+    local function boothFront(controller)
+        local zone = controller.zone
+        if not zone then return nil end
+
+        local map = workspace:FindFirstChild("Map")
+        local give = map and map:FindFirstChild("GiftsGive")
+        local fx = give and give:FindFirstChild("Fx")
+        local inside = fx and fx:FindFirstChild("Inside")
+        if inside and inside:IsA("BasePart") then
+            local front = zone.Position - inside.Position
+            front = Vector3.new(front.X, 0, front.Z)
+            if front.Magnitude > 1 then return front.Unit end
+        end
+        if zone:IsA("BasePart") then
+            local look = zone.CFrame.LookVector
+            look = Vector3.new(look.X, 0, look.Z)
+            if look.Magnitude > 0.05 then return (-look).Unit end
+        end
+        return nil
+    end
+
+    -- จุดวาป "หน้าบูธ": ห่างจากขอบโซนเท่า deliverDistance โดยลองทิศหน้าบูธก่อน
+    -- ถ้าทิศนั้นไม่มีพื้น/ทางเดินเข้าโซนติด ค่อยเลื่อนไปทิศข้างเคียงที่ใกล้หน้าบูธที่สุด
+    local function boothSpot(controller)
+        local zone = controller.zone
+        local size = controller.zoneSize or zone.Size -- ขนาดโซน (ใน dump: 11.8 x 10 x 11.8)
+        local center = zone.Position
+        local radius = math.max(size.X, size.Z) / 2 + deliverDistance
+
+        local params = RaycastParams.new()
+        params.FilterType = Enum.RaycastFilterType.Exclude
+        local ignore = { markerFolder }
+        local monsters = workspace:FindFirstChild("Monster")
+        if monsters then table.insert(ignore, monsters) end
+        for _, player in ipairs(Players:GetPlayers()) do
+            if player.Character then table.insert(ignore, player.Character) end
+        end
+        params.FilterDescendantsInstances = ignore
+        params.RespectCanCollide = true
+
+        -- ลองทิศหน้าบูธพอดีก่อน แล้วค่อยๆ เอียงออกไปทีละ 22.5° จนครบรอบ (ถ้าหาทิศหน้าไม่ได้ ให้ไล่รอบทิศจากแกน +X)
+        local front = boothFront(controller)
+        local candidates = {}
+        if front then
+            for _, j in ipairs({ 0, 1, -1, 2, -2, 3, -3, 4, -4, 5, -5, 6, -6, 7, -7, 8 }) do
+                local a = j * math.pi / 8
+                local c, s = math.cos(a), math.sin(a)
+                table.insert(candidates, Vector3.new(front.X * c - front.Z * s, 0, front.X * s + front.Z * c))
+            end
+        else
+            for k = 0, 15 do
+                local a = k / 16 * math.pi * 2
+                table.insert(candidates, Vector3.new(math.cos(a), 0, math.sin(a)))
+            end
+        end
+
+        local fallback
+        for _, dir in ipairs(candidates) do
+            local spot = center + dir * radius
+            local floor = workspace:Raycast(spot + Vector3.new(0, 4, 0), Vector3.new(0, -24, 0), params)
+            if floor then
+                local start = floor.Position + Vector3.new(0, 3, 0)
+                fallback = fallback or start
+                local goal = Vector3.new(center.X, start.Y, center.Z)
+                if not workspace:Raycast(start, goal - start, params) then return start end
+            end
+        end
+        return fallback
+    end
+
     local function deliver(controller)
-        local zone, size = controller.zone, controller.zoneSize
+        local zone = controller.zone
+        if not zone then return end
         local center = zone.Position
         if not safe(center) then
             status:Set("ผีอยู่ใกล้บูธ รอก่อน")
             return
         end
-        local start = startPoint(center, size)
+        local start = boothSpot(controller)
         if not start then
-            status:Set("หาจุดเดินเข้าบูธไม่เจอ")
+            status:Set("หาจุดวาปหน้าบูธไม่เจอ")
             return
         end
-        status:Set("ไปส่งของขวัญ " .. controller.bag .. " ชิ้น")
+        local walk = (start - center).Magnitude
+        status:Set("วาปหน้าบูธ (ห่าง " .. math.floor(walk) .. " studs) ไปส่งของขวัญ " .. (controller.bag or 0) .. " ชิ้น")
         teleport(start, center)
         task.wait(1.5)
-        walkInto(controller, center, function() return (controller.bag or 0) > 0 end)
+        walkInto(controller, center, function() return (controller.bag or 0) > 0 end, math.clamp(walk / 10 + 4, 6, 12))
         local waited = os.clock()
         while (controller.bag or 0) > 0 and os.clock() - waited < 2 do
             unstick(controller)
@@ -1788,6 +1863,9 @@ do
         Callback = function(v) on.esp = v end })
     lockable[#lockable + 1] = GiftSection:Toggle({ Title = "เก็บและส่งของขวัญอัตโนมัติ", Flag = "event_collect", Default = false,
         Callback = function(v) on.collect = v end })
+    GiftSection:Slider({ Title = "ระยะวาปหน้าบูธ (ส่งของขวัญ)", Flag = "event_deliver_distance",
+        Min = 4, Max = 30, Step = 1, Suffix = " studs", Default = deliverDistance,
+        Callback = function(v) deliverDistance = v end })
 
     lockable[#lockable + 1] = Monster:Toggle({ Title = "หยุดนิ่งตอน Peekaboo มอง", Flag = "event_freeze", Default = false,
         Callback = function(v)
